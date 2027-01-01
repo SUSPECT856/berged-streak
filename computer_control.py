@@ -50,7 +50,8 @@ def is_control_command(message: str) -> bool:
         or re.search(r"(?:fareyi|mouse|imleci).*\\d{1,4}.*(?:gotur|tasi)", text)
         or any(term in text for term in (
             "sunu yaz", "klavyeden yaz", "metni yaz", "yaz:",
-            "enter", "tab tus", "escape", "alt tab", "kopyala",
+            "enter", "tab", "escape", "esc", "alt tab", "alt+tab",
+            "ctrl+", "ctrl ", "kopyala",
             "yapistir", "tumunu sec", "geri al", "kaydet",
             "asagi kaydir", "yukari kaydir", "bosluk"
         ))
