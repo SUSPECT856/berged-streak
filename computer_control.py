@@ -53,7 +53,8 @@ def is_control_command(message: str) -> bool:
             "enter", "tab", "escape", "esc", "alt tab", "alt+tab",
             "ctrl+", "ctrl ", "kopyala",
             "yapistir", "tumunu sec", "geri al", "kaydet",
-            "asagi kaydir", "yukari kaydir", "bosluk"
+            "asagi kaydir", "yukari kaydir", "bosluk", "tikla",
+            "sag tikla", "sol tikla", "cift tikla"
         ))
     )
 
@@ -95,6 +96,17 @@ def execute_command(message: str):
             return "Bu koordinat ekranın dışında."
         pyautogui.moveTo(x, y, duration=0.18)
         return "Fareyi %d, %d konumuna taşıdım." % (x, y)
+
+    # Click at the current pointer position.
+    if text in ("tikla", "sol tikla", "sol tusla"):
+        pyautogui.click(button="left")
+        return "Sol tıklama yaptım."
+    if text in ("sag tikla", "sag tusla"):
+        pyautogui.click(button="right")
+        return "Sağ tıklama yaptım."
+    if text in ("cift tikla", "cift tiklama"):
+        pyautogui.click(clicks=2, interval=0.12)
+        return "Çift tıklama yaptım."
 
     # Scroll.
     if "asagi kaydir" in text or "asagiya kaydir" in text:
