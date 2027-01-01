@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 
 from ai_brain import AIBrain
-from computer_control import capture_screen, available as computer_available
+from computer_control import capture_screen, available as computer_available, is_control_command
 
 BG = "#080D18"
 PANEL = "#0D1727"
@@ -275,6 +275,9 @@ sen istediğinde alınır.",
             return
         self._set_busy(True)
         self.model_label.configure(text="İSTEK ANALİZ EDİLİYOR")
+        # Yield focus to the app behind Berger before sending mouse/keyboard input.
+        if is_control_command(message):
+            self.root.withdraw()
 
         def worker():
             try:
