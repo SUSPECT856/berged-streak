@@ -211,6 +211,28 @@ class AIBrain:
         if not image_bytes or not task.strip():
             raise ValueError("Ekran görüntüsü veya görev eksik.")
         from computer_control import capture_screen
+        # Fast path: for a clearly named hover target, try Windows UI Automation
+        # first. This avoids a vision-model round trip for ordinary desktop icons.
+        hover_match = re.search(
+            r"(?:fareyi\\s+|imleci\\s+)?(.+?)\\s+(?:uzerine|ustune)\\s+(?:getir|gotur|gel)$",
+            task.strip(), re.IGNORECASE,
+        )
+        if hover_match:
+            target = re.sub(r"^(?:fareyi|imleci)\\s+", "", hover_match.group(1).strip(), flags=re.IGNORECASE)
+            try:
+                from win_automation import find_target_rect
+                found = find_target_rect(target)
+            except Exception:
+                found = None
+            if found:
+                x, y = found[0], found[1]
+                result = execute_visual_action({"type": "move", "x": x, "y": y})
+                if marker_callback:
+                    try:
+                        marker_callback(x, y)
+                    except Exception:
+                        pass
+                return "“%s” öğesini buldum; fareyi üzerine götürdüm. %s" % (target, result)
         history = []
         max_steps = 8
         for step in range(max_steps):
