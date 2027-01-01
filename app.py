@@ -188,6 +188,9 @@ class BergerWindow:
         if self.expanded:
             return
         self.expanded = True
+        # Use a normal Windows top-level window while chatting. Borderless
+        # always-on-top Tk windows can fail to receive keyboard focus on Win 8.1.
+        self.root.overrideredirect(False)
         self.pill.pack_forget()
         width, height = 610, 700
         x = max(0, (self.root.winfo_screenwidth()-width)//2)
@@ -201,6 +204,7 @@ class BergerWindow:
     def collapse(self):
         self.expanded = False
         self.panel.pack_forget()
+        self.root.overrideredirect(True)
         self.pill.pack(fill="both", expand=True)
         self.root.update_idletasks()
         x = (self.root.winfo_screenwidth()-360)//2
