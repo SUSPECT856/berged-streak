@@ -156,8 +156,7 @@ class AIBrain:
                 results.append(execute_intent_action(action))
             except Exception as exc:
                 return "İşlemi gerçekleştiremedim: " + str(exc)
-        return "İşlem adımları:\n" + "
-".join("- " + item for item in results)
+        return "İşlem adımları:\n" + "\n".join("- " + item for item in results)
 
     def reply(self, message: str) -> str:
         message = message.strip()
