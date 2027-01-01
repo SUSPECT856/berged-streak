@@ -62,7 +62,9 @@ def is_desktop_task(message: str) -> bool:
         "soruyu cevapla", "sorulari cevapla", "formu doldur",
         "sayfada", "ekrandaki", "ekranda", "butona tikla",
         "secenegi sec", "sec ve", "siteye gir", "web sitesinde",
-        "bilgisayarda yap", "bu islemi yap"
+        "bilgisayarda yap", "bu islemi yap", "ilk video", "ilk site", "ilk sonuca",
+        "ilk sonucu", "ilkine tikla", "birinciye tikla", "videoyu ac", "siteyi ac",
+        "kapat", "sekme", "sayfayi yenile", "yenile", "geri don"
     )
     return any(marker in text for marker in markers)
 
@@ -105,7 +107,7 @@ def execute_visual_action(action: dict) -> str:
         return "Tuş gönderildi: " + key
     if kind == "hotkey":
         keys = action.get("keys", [])
-        allowed = {"ctrl","alt","shift","tab","enter","a","c","v","x","z","s","w","t","f"}
+        allowed = {"ctrl","alt","shift","tab","enter","a","c","v","x","z","s","w","t","f","4","left"}
         if not isinstance(keys, list) or not 1 < len(keys) <= 3 or any(str(k).lower() not in allowed for k in keys):
             raise ValueError("Kısayol izin verilen tuşlardan oluşmuyor.")
         pyautogui.hotkey(*[str(k).lower() for k in keys])
@@ -113,7 +115,13 @@ def execute_visual_action(action: dict) -> str:
     if kind == "scroll":
         amount = max(-8, min(8, int(action.get("amount", 0))))
         pyautogui.scroll(amount)
-        return "Ekran kaydırıldı."
+        return "Kaydırma komutu gönderildi."
+    if kind == "close_window":
+        pyautogui.hotkey("alt", "f4")
+        return "Etkin pencereye kapatma kısayolu gönderildi."
+    if kind == "browser_back":
+        pyautogui.hotkey("alt", "left")
+        return "Tarayıcıda geri gitme komutu gönderildi."
     raise ValueError("Bilinmeyen görsel işlem türü: " + kind)
 
 
@@ -226,6 +234,7 @@ def is_control_command(message: str) -> bool:
             "geri al", "kaydet", "asagi kaydir", "yukari kaydir",
             "bosluk", "tikla", "sag tikla", "sol tikla", "cift tikla",
             "geri donusum kutusu", "cop kutusu", "ses", "fare", "mouse", "imle", "google", "youtube", "arama", "hareket ettir", "yaz", "sesini yuk", "sesi yuk", "sesini kis",
+            "kapat", "ilk video", "ilk site", "ilk sonuca", "ilk sonucu", "videoyu ac", "siteyi ac", "geri don",
             "sesi kis", "sesi kapat", "sessize al", "testi coz",
             "soruyu coz", "sorulari coz", "sayfada", "ekranda"
         ))
@@ -238,6 +247,20 @@ def execute_command(message: str):
         return None
     text = _norm(message)
 
+
+    # Contextual window/browser controls act on the currently active window.
+    if text in ("kapat", "bu pencereyi kapat", "aktif pencereyi kapat", "uygulamayi kapat", "pencereyi kapat"):
+        pyautogui.hotkey("alt", "f4")
+        return "Etkin pencereye kapatma komutu gönderildi."
+    if text in ("sekmeden cik", "bu sekmeyi kapat", "sekme kapat"):
+        pyautogui.hotkey("ctrl", "w")
+        return "Etkin sekmeye kapatma komutu gönderildi."
+    if text in ("geri", "geri don", "onceki sayfa", "onceki sayfaya don"):
+        pyautogui.hotkey("alt", "left")
+        return "Geri gitme komutu gönderildi."
+    if text in ("sayfayi yenile", "yenile", "sayfayi tekrar yukle"):
+        pyautogui.press("f5")
+        return "Yenileme komutu gönderildi."
 
     # Windows multimedia keys: send the command to the operating system.
     if any(term in text for term in ("sesini yukselt", "sesi yukselt", "sesi ac", "volume up")):
@@ -294,12 +317,12 @@ def execute_command(message: str):
         return "Çift tıklama yaptım."
 
     # Scroll.
-    if "asagi kaydir" in text or "asagiya kaydir" in text:
+    if any(term in text for term in ("asagi kaydir", "asagiya kaydir", "biraz asagi", "asagi in", "sayfayi asagi")):
         pyautogui.scroll(-5)
-        return "Ekranı aşağı kaydırdım."
-    if "yukari kaydir" in text:
+        return "Aşağı kaydırma komutu gönderildi."
+    if any(term in text for term in ("yukari kaydir", "biraz yukari", "yukari cik", "sayfayi yukari")):
         pyautogui.scroll(5)
-        return "Ekranı yukarı kaydırdım."
+        return "Yukarı kaydırma komutu gönderildi."
 
     # Safe, common keys and combinations. No shell/system command shortcuts.
     key_phrases = {
