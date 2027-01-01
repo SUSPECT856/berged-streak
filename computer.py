@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import ctypes
 import platform
 import shutil
 import subprocess
@@ -82,9 +83,32 @@ def open_allowed_app(app_name: str) -> str:
     return app_name + " başlatıldı."
 
 
+def is_empty_recycle_bin_command(message: str) -> bool:
+    text = _norm(message)
+    return "geri donusum kutusu" in text and any(x in text for x in ("bosalt", "temizle", "sil"))
+
+
+def empty_recycle_bin() -> str:
+    if platform.system() != "Windows":
+        raise RuntimeError("Geri Dönüşüm Kutusu işlemi yalnızca Windows'ta destekleniyor.")
+    # Berger asks for explicit confirmation before calling this irreversible operation.
+    result = ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, 0x00000001 | 0x00000002)
+    if result != 0:
+        raise OSError("Windows Geri Dönüşüm Kutusu'nu boşaltamadı (kod: %s)." % result)
+    return "Windows Geri Dönüşüm Kutusu boşaltma işlemini başarıyla tamamladı."
+
+
 def try_handle_local_command(message: str):
     """Açma komutlarını LLM'ye göndermeden, hızlı ve deterministik çalıştır."""
     text = _norm(message)
+    if "geri donusum kutusu" in text and any(x in text for x in ("ac", "goster", "goruntule")):
+        if platform.system() != "Windows":
+            return "Geri Dönüşüm Kutusu yalnızca Windows'ta açılabilir."
+        try:
+            subprocess.Popen(["explorer.exe", "shell:RecycleBinFolder"], shell=False)
+            return "Geri Dönüşüm Kutusu Windows Gezgini'nde açıldı."
+        except Exception as exc:
+            return "Geri Dönüşüm Kutusu açılamadı: " + str(exc)
     action_words = ("ac", "baslat", "calistir", "open", "launch")
     if not any(word in text.split() for word in action_words):
         return None
