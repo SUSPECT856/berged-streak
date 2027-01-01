@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import queue
+import re
 import threading
 import tkinter as tk
 from tkinter import font as tkfont
@@ -282,7 +283,14 @@ sen istediğinde alınır.",
         def worker():
             try:
                 lower = message.lower()
-                if any(word in lower for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
+                target_match = re.search(
+                    r"ekrandaki\\s+(.+?)\\s+(?:butonuna|dugmesine|düğmesine|simgeye|simgesine|sekmesine|ogesine|öğesine)?\\s*t[ıi]kla",
+                    message, re.IGNORECASE,
+                )
+                if target_match:
+                    image = capture_screen()
+                    answer = self.brain.click_screen_target(image, target_match.group(1).strip())
+                elif any(word in lower for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
                     image = capture_screen()
                     answer = self.brain.analyze_screen(image, message)
                 else:
