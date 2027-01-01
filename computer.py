@@ -163,7 +163,8 @@ def _search_in_chrome(message: str):
     if not query:
         return "Ne aramamı istediğini belirtir misin?"
     from urllib.parse import quote_plus
-    if "youtube" in normalized:
+    youtube_site_requested = bool(re.search(r"\byoutube[’']?(?:da|de|ta|te)\b", raw, re.IGNORECASE))
+    if youtube_site_requested:
         url = "https://www.youtube.com/results?search_query=" + quote_plus(query)
         target = "YouTube"
     else:
