@@ -77,9 +77,21 @@ class BergerWindow:
         self.pill_hint = tk.Label(self.pill, text="YARDIMA HAZIR", bg="#111B2B", fg=MUTED, font=self.f_small)
         self.pill_hint.pack(side="left", padx=(12, 0))
         self.status = tk.Label(self.pill, text="● HAZIR", bg="#111B2B", fg=GREEN, font=self.f_small)
-        self.status.pack(side="right")
+        self.status.pack(side="right", padx=(8, 0))
+        self.pill_entry = tk.Entry(self.pill, bg="#1A2940", fg=TEXT, insertbackground=TEXT,
+                                   relief="flat", font=self.f_body, width=30,
+                                   highlightthickness=1, highlightbackground=BORDER)
+        self.pill_entry.pack(side="left", fill="x", expand=True, padx=(14, 6), ipady=7)
+        self.pill_entry.insert(0, "Berger'a bir şey söyle...")
+        self.pill_entry.bind("<FocusIn>", self._clear_pill_placeholder)
+        self.pill_entry.bind("<Return>", lambda _e: self.send_from_pill())
+        self.pill_send = tk.Button(self.pill, text="➤", command=self.send_from_pill,
+                                   bg="#526FCB", fg="white", activebackground=BLUE,
+                                   relief="flat", bd=0, padx=10, pady=6, cursor="hand2")
+        self.pill_send.pack(side="right")
         for widget in (self.logo, self.brand, self.pill_hint, self.status):
             widget.bind("<Button-1>", lambda _e: self.expand())
+        self._animate_capsule()
 
         # Expanded application window.
         self.panel = tk.Frame(self.base, bg=BG, padx=18, pady=15)
@@ -212,6 +224,24 @@ class BergerWindow:
         if self.entry.get() == self.placeholder:
             self.entry.delete(0, "end")
 
+    def _clear_pill_placeholder(self, _event):
+        if self.pill_entry.get() == "Berger'a bir şey söyle...":
+            self.pill_entry.delete(0, "end")
+
+    def send_from_pill(self):
+        value = self.pill_entry.get().strip()
+        if value and value != "Berger'a bir şey söyle...":
+            self.pill_entry.delete(0, "end")
+            self.send(value)
+
+    def _animate_capsule(self):
+        if not self.root.winfo_exists():
+            return
+        phase = int(time.time() * 2.2) % 4
+        shades = (BLUE, "#91A9FF", "#B0BEFF", "#91A9FF")
+        self.logo.configure(fg=shades[phase])
+        self.root.after(260, self._animate_capsule)
+
     def _drag_start(self, event):
         self.drag_origin = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
 
@@ -241,7 +271,7 @@ class BergerWindow:
         self.pill.pack(fill="both", expand=True)
         self.root.update_idletasks()
         x = max(0, (self.root.winfo_screenwidth()-360)//2)
-        self.root.geometry("360x66+%d+10" % x)
+        self.root.geometry("650x66+%d+10" % x)
 
     def _new_chat(self):
         self.history.configure(state="normal")
@@ -272,6 +302,8 @@ class BergerWindow:
             self.entry.delete(0, "end")
             return
         self.entry.delete(0, "end")
+        if hasattr(self, "pill_entry"):
+            self.pill_entry.delete(0, "end")
         self._append("SEN", message)
         if not self.brain:
             self._append("BERGER", "Gemini bağlantısı hazır değil. .env dosyasındaki GEMINI_API_KEY değerini kontrol et. " + self.brain_error)
@@ -279,14 +311,16 @@ class BergerWindow:
         self._set_busy(True)
         self.model_label.configure(text="İSTEK ANALİZ EDİLİYOR")
         # Yield focus to the app behind Berger before sending mouse/keyboard input.
-        hide_for_control = is_control_command(message) or is_desktop_task(message)
-        if hide_for_control:
-            self.root.withdraw()
+        keep_capsule_visible = is_control_command(message) or is_desktop_task(message)
+        if keep_capsule_visible:
+            if self.expanded:
+                self.collapse()
+            self.root.attributes("-topmost", True)
 
         def worker():
             try:
-                if hide_for_control:
-                    time.sleep(0.35)
+                if keep_capsule_visible:
+                    time.sleep(0.45)
                 lower = message.lower()
                 target_match = re.search(
                     r"ekrandaki\s+(.+?)\s+(?:butonuna|dugmesine|düğmesine|simgeye|simgesine|sekmesine|ogesine|öğesine)?\s*t[ıi]kla",
@@ -338,7 +372,7 @@ class BergerWindow:
                 answer, model, error = self.results.get_nowait()
                 if not self.root.winfo_viewable():
                     self.root.deiconify()
-                    self.root.lift()
+                self.root.lift()
                 self._set_busy(False)
                 if error:
                     self._append("BERGER", "İşlem tamamlanamadı: " + error)
