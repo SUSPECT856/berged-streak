@@ -1,62 +1,63 @@
-"""Berger AI için güvenli, sınırlı Windows açma işlemleri."""
+"""Windows 8.1 uyumlu, izin listeli yerel bilgisayar eylemleri."""
 from __future__ import annotations
 
 import os
 import platform
 import shutil
 import subprocess
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
 
+def _norm(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.lower())
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    for ch in ("ı",):
+        value = value.replace(ch, "i")
+    return " ".join("".join(ch if ch.isalnum() or ch in ".:/-" else " " for ch in value).split())
+
+
+APP_ALIASES = {
+    "not defteri": "notepad.exe", "notepad": "notepad.exe",
+    "hesap makinesi": "calc.exe", "calculator": "calc.exe", "calc": "calc.exe",
+    "paint": "mspaint.exe", "boya": "mspaint.exe",
+    "dosya gezgini": "explorer.exe", "dosya yoneticisi": "explorer.exe", "explorer": "explorer.exe",
+    "gorev yoneticisi": "taskmgr.exe", "task manager": "taskmgr.exe", "taskmgr": "taskmgr.exe",
+    "chrome": "chrome.exe", "google chrome": "chrome.exe",
+    "edge": "msedge.exe", "microsoft edge": "msedge.exe",
+}
+SITE_ALIASES = {
+    "google": "https://www.google.com",
+    "youtube": "https://www.youtube.com",
+    "youtub": "https://www.youtube.com",
+    "gmail": "https://mail.google.com",
+}
+
+
 def open_website(url: str) -> str:
-    """Geçerli web adresini varsayılan tarayıcıda açar."""
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ValueError("Yalnızca geçerli http/https adresleri açılabilir.")
+        raise ValueError("Geçerli bir http/https adresi değil.")
     if platform.system() == "Windows":
         os.startfile(url)  # type: ignore[attr-defined]
     else:
         import webbrowser
-        webbrowser.open(url)
-    return f"Tarayıcıda açıldı: {url}"
+        if not webbrowser.open(url):
+            raise RuntimeError("Varsayılan tarayıcı açılamadı.")
+    return "Tarayıcı açıldı: " + url
 
 
 def open_allowed_app(app_name: str) -> str:
-    """Yalnızca aşağıdaki sabit uygulama listesinden program açar."""
     if platform.system() != "Windows":
-        raise RuntimeError("Uygulama açma şu anda yalnızca Windows içindir.")
-
-    key = app_name.strip().lower()
-    aliases = {
-        "not defteri": "notepad",
-        "notepad": "notepad",
-        "hesap makinesi": "calc",
-        "calculator": "calc",
-        "calc": "calc",
-        "paint": "mspaint",
-        "boya": "mspaint",
-        "dosya gezgini": "explorer",
-        "dosya yöneticisi": "explorer",
-        "explorer": "explorer",
-        "görev yöneticisi": "taskmgr",
-        "task manager": "taskmgr",
-        "taskmgr": "taskmgr",
-        "chrome": "chrome",
-        "google chrome": "chrome",
-        "edge": "msedge",
-        "microsoft edge": "msedge",
-    }
-    program = aliases.get(key)
+        raise RuntimeError("Uygulama açma şu anda Windows içindir.")
+    key = _norm(app_name)
+    program = APP_ALIASES.get(key)
     if not program:
-        raise ValueError(
-            "Bu uygulama henüz izin listesinde değil. Şunları açabilirim: "
-            "Chrome, Edge, Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini ve Görev Yöneticisi."
-        )
+        raise ValueError("Bu uygulama izin listemde yok: " + app_name)
 
-    if program in {"chrome", "msedge"}:
-        candidates = []
-        if program == "chrome":
+    if program in {"chrome.exe", "msedge.exe"}:
+        if program == "chrome.exe":
             candidates = [
                 Path(os.environ.get("PROGRAMFILES", "C:/Program Files")) / "Google/Chrome/Application/chrome.exe",
                 Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
@@ -70,12 +71,45 @@ def open_allowed_app(app_name: str) -> str:
         executable = next((p for p in candidates if p.is_file()), None)
         if executable:
             subprocess.Popen([str(executable)], shell=False)
-            return f"{app_name} açıldı."
+            return app_name + " başlatıldı."
         found = shutil.which(program)
-        if found:
-            subprocess.Popen([found], shell=False)
-            return f"{app_name} açıldı."
-        raise RuntimeError(f"{app_name} bilgisayarda bulunamadı.")
+        if not found:
+            raise RuntimeError(app_name + " bilgisayarda kurulu görünmüyor.")
+        subprocess.Popen([found], shell=False)
+        return app_name + " başlatıldı."
 
     subprocess.Popen([program], shell=False)
-    return f"{app_name} açıldı."
+    return app_name + " başlatıldı."
+
+
+def try_handle_local_command(message: str):
+    """Açma komutlarını LLM'ye göndermeden, hızlı ve deterministik çalıştır."""
+    text = _norm(message)
+    action_words = ("ac", "baslat", "calistir", "open", "launch")
+    if not any(word in text.split() for word in action_words):
+        return None
+
+    # Önce bilinen web siteleri.
+    for alias, url in SITE_ALIASES.items():
+        if alias in text:
+            try:
+                return open_website(url)
+            except Exception as exc:
+                return "Site açılamadı: " + str(exc)
+
+    # İzinli uygulama isimleri; en uzun eşleşme önce.
+    for alias in sorted(APP_ALIASES, key=len, reverse=True):
+        if alias in text:
+            try:
+                return open_allowed_app(alias)
+            except Exception as exc:
+                return "Uygulama açılamadı: " + str(exc)
+
+    # Kullanıcı doğrudan URL yazdıysa aç.
+    for token in text.split():
+        if token.startswith(("https://", "http://")):
+            try:
+                return open_website(token)
+            except Exception as exc:
+                return "Site açılamadı: " + str(exc)
+    return None
