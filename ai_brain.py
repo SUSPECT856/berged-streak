@@ -166,7 +166,7 @@ class AIBrain:
             )
             with self._lock:
                 raw = self._generate(prompt, image_bytes=image_bytes)
-            match = re.search(r"\\{.*\\}", raw, re.S)
+            match = re.search(r"\{.*\}", raw, re.S)
             if not match:
                 raise RuntimeError("Ekran görevi için geçerli eylem planı alınamadı.")
             try:
