@@ -1,0 +1,108 @@
+"""Windows 8.1 uyumlu, açık komutlarla fare/klavye kontrolü ve ekran yakalama."""
+from __future__ import annotations
+
+import io
+import re
+import platform
+import unicodedata
+
+try:
+    import pyautogui
+    pyautogui.FAILSAFE = True
+    pyautogui.PAUSE = 0.08
+except Exception:
+    pyautogui = None
+
+
+def _norm(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.lower())
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    value = value.replace("ı", "i")
+    return " ".join("".join(ch if ch.isalnum() or ch in ".,:+-_" else " " for ch in value).split())
+
+
+def available() -> bool:
+    return pyautogui is not None and platform.system() == "Windows"
+
+
+def capture_screen():
+    """Return screenshot PNG bytes. Called only after an explicit user request."""
+    if not available():
+        raise RuntimeError("Ekran yakalama için Windows ve PyAutoGUI gerekiyor.")
+    image = pyautogui.screenshot()
+    output = io.BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def screen_size():
+    if not available():
+        raise RuntimeError("Fare/klavye kontrolü bu sistemde kullanılamıyor.")
+    return pyautogui.size()
+
+
+def execute_command(message: str):
+    """Recognize a small, explicit set of mouse and keyboard instructions."""
+    if not available():
+        return None
+    text = _norm(message)
+
+    # Type text only when the user explicitly says "yaz".
+    match = re.search(r"(?:sunu yaz|klavyeden yaz|metni yaz|yaz)s*[:：]?s+(.+)$", text)
+    if match:
+        payload = message[match.start(1):].strip()
+        pyautogui.write(payload, interval=0.015)
+        return "İstediğin metni klavyeden yazdım."
+
+    # Coordinate click: "500 300 noktasına tıkla" / "500,300 tıkla".
+    match = re.search(r"(\d{1,4})\s*[, ]\s*(\d{1,4})\s*(?:noktasina\s*)?(cift\s*)?tikla", text)
+    if match:
+        x, y = int(match.group(1)), int(match.group(2))
+        width, height = pyautogui.size()
+        if not (0 <= x < width and 0 <= y < height):
+            return "Bu koordinat ekranın dışında."
+        pyautogui.click(x, y, clicks=2 if match.group(3) else 1, interval=0.12)
+        return "%d, %d noktasına tıkladım." % (x, y)
+
+    # Move pointer.
+    match = re.search(r"(?:fareyi|mouse(?:u)?|imleci)\s*(\d{1,4})\s*[, ]\s*(\d{1,4})\s*(?:konumuna|noktasina)?\s*(?:gotur|tas[iı])", text)
+    if match:
+        x, y = int(match.group(1)), int(match.group(2))
+        width, height = pyautogui.size()
+        if not (0 <= x < width and 0 <= y < height):
+            return "Bu koordinat ekranın dışında."
+        pyautogui.moveTo(x, y, duration=0.18)
+        return "Fareyi %d, %d konumuna taşıdım." % (x, y)
+
+    # Scroll.
+    if "asagi kaydir" in text or "asagiya kaydir" in text:
+        pyautogui.scroll(-5)
+        return "Ekranı aşağı kaydırdım."
+    if "yukari kaydir" in text:
+        pyautogui.scroll(5)
+        return "Ekranı yukarı kaydırdım."
+
+    # Safe, common keys and combinations. No shell/system command shortcuts.
+    key_phrases = {
+        "enter": "enter", "enter tusu": "enter", "tab": "tab",
+        "esc": "esc", "escape": "esc", "sil": "backspace",
+        "geri sil": "backspace", "bosluk": "space", "space": "space",
+        "yukari ok": "up", "asagi ok": "down", "sol ok": "left", "sag ok": "right",
+        "ctrl c": "ctrl", "kopyala": "ctrl_c", "ctrl v": "ctrl_v",
+        "yapistir": "ctrl_v", "ctrl a": "ctrl_a", "tumunu sec": "ctrl_a",
+        "ctrl z": "ctrl_z", "geri al": "ctrl_z", "ctrl s": "ctrl_s", "kaydet": "ctrl_s",
+        "alt tab": "alt_tab",
+    }
+    for phrase, action in sorted(key_phrases.items(), key=lambda item: len(item[0]), reverse=True):
+        if text == phrase or text.endswith(" " + phrase) or text.startswith(phrase + " "):
+            if action.startswith("ctrl_"):
+                pyautogui.hotkey("ctrl", action[-1])
+            elif action == "alt_tab":
+                pyautogui.hotkey("alt", "tab")
+            elif action == "ctrl":
+                pyautogui.hotkey("ctrl", "c")
+            else:
+                pyautogui.press(action)
+            return "Klavyede %s tuşunu kullandım." % phrase
+
+    return None
