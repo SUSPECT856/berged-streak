@@ -318,6 +318,8 @@ class BergerWindow:
         self.send_btn.configure(state="disabled" if value else "normal")
         self.status.configure(text="● ÇALIŞIYOR" if value else "● ÇEVRİMİÇİ",
                               fg=BLUE if value else GREEN)
+        if hasattr(self, "pill_hint"):
+            self.pill_hint.configure(text="İŞLEM YAPIYORUM" if value else "YARDIMA HAZIR")
 
     def send(self, message):
         message = message.strip()
@@ -359,7 +361,10 @@ class BergerWindow:
                     image = capture_screen()
                     answer = self.brain.perform_desktop_task(
                         image, message,
-                        marker_callback=lambda x, y: self.root.after(0, lambda: self._show_marker(x, y))
+                        marker_callback=lambda x, y: self.root.after(0, lambda: self._show_marker(x, y)),
+                        progress_callback=lambda status: self.root.after(
+                            0, lambda value=status: self.pill_hint.configure(text=value[:24])
+                        )
                     )
                 elif any(word in lower for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
                     image = capture_screen()
