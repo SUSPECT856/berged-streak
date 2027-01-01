@@ -172,7 +172,7 @@ class BergerWindow:
 
         composer = tk.Frame(main, bg=SURFACE_2, padx=10, pady=8,
                             highlightthickness=1, highlightbackground=BORDER)
-        composer.pack(fill="x", pady=(10, 0))
+        composer.pack(side="bottom", fill="x", pady=(10, 0))
         self.entry = tk.Entry(composer, bg=SURFACE_2, fg=TEXT, insertbackground=TEXT,
                               relief="flat", font=self.f_body, takefocus=True)
         self.entry.pack(side="left", fill="x", expand=True, padx=8, ipady=9)
@@ -188,7 +188,7 @@ class BergerWindow:
         )
         self.send_btn.pack(side="right")
         tk.Label(main, text="ENTER  GÖNDER   •   ESC  KÜÇÜLT   •   EKRAN İNCELEME: MANUEL",
-                 bg=BG, fg="#637895", font=("Segoe UI", 7, "bold")).pack(pady=(8, 0))
+                 bg=BG, fg="#637895", font=("Segoe UI", 7, "bold")).pack(side="bottom", pady=(8, 0))
 
     def _load_brain(self):
         try:
