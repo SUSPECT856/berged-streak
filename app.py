@@ -136,23 +136,25 @@ class BergerWindow:
         # Main chat column.
         main = tk.Frame(body, bg=BG)
         main.pack(side="left", fill="both", expand=True)
+        main.grid_columnconfigure(0, weight=1)
+        main.grid_rowconfigure(2, weight=1)
         welcome = tk.Frame(main, bg=SURFACE, padx=17, pady=14,
                            highlightthickness=1, highlightbackground=BORDER)
-        welcome.pack(fill="x", pady=(0, 12))
+        welcome.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         tk.Label(welcome, text="Merhaba, ben Berger.", bg=SURFACE, fg=TEXT,
                  font=self.f_title).pack(anchor="w")
         tk.Label(welcome, text="Sor, iste, bilgisayarında bir işi birlikte yapalım.",
                  bg=SURFACE, fg=MUTED, font=self.f_body).pack(anchor="w", pady=(4, 0))
 
         chat_head = tk.Frame(main, bg=BG)
-        chat_head.pack(fill="x", pady=(0, 7))
+        chat_head.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         tk.Label(chat_head, text="SOHBET", bg=BG, fg=MUTED, font=self.f_small).pack(side="left")
         self.model_label = tk.Label(chat_head, text="AKILLI MODEL SEÇİMİ", bg=BG,
                                     fg=BLUE, font=("Segoe UI", 7, "bold"))
         self.model_label.pack(side="right")
 
         history_box = tk.Frame(main, bg=SURFACE, padx=1, pady=1)
-        history_box.pack(fill="both", expand=True)
+        history_box.grid(row=2, column=0, sticky="nsew")
         self.history = tk.Text(
             history_box, bg="#0B1422", fg=TEXT, insertbackground=TEXT,
             relief="flat", wrap="word", padx=16, pady=14,
@@ -172,7 +174,7 @@ class BergerWindow:
 
         composer = tk.Frame(main, bg=SURFACE_2, padx=10, pady=8,
                             highlightthickness=1, highlightbackground=BORDER)
-        composer.pack(side="bottom", fill="x", pady=(10, 0))
+        composer.grid(row=3, column=0, sticky="ew", pady=(10, 0))
         self.entry = tk.Entry(composer, bg=SURFACE_2, fg=TEXT, insertbackground=TEXT,
                               relief="flat", font=self.f_body, takefocus=True)
         self.entry.pack(side="left", fill="x", expand=True, padx=8, ipady=9)
@@ -188,7 +190,7 @@ class BergerWindow:
         )
         self.send_btn.pack(side="right")
         tk.Label(main, text="ENTER  GÖNDER   •   ESC  KÜÇÜLT   •   EKRAN İNCELEME: MANUEL",
-                 bg=BG, fg="#637895", font=("Segoe UI", 7, "bold")).pack(side="bottom", pady=(8, 0))
+                 bg=BG, fg="#637895", font=("Segoe UI", 7, "bold")).grid(row=4, column=0, sticky="ew", pady=(8, 0))
 
     def _load_brain(self):
         try:
