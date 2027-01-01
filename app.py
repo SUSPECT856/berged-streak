@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import queue
 import re
+import time
 import threading
 import tkinter as tk
 from tkinter import font as tkfont
@@ -276,11 +277,14 @@ class BergerWindow:
         self._set_busy(True)
         self.model_label.configure(text="İSTEK ANALİZ EDİLİYOR")
         # Yield focus to the app behind Berger before sending mouse/keyboard input.
-        if is_control_command(message):
+        hide_for_control = is_control_command(message)
+        if hide_for_control:
             self.root.withdraw()
 
         def worker():
             try:
+                if hide_for_control:
+                    time.sleep(0.35)
                 lower = message.lower()
                 target_match = re.search(
                     r"ekrandaki\s+(.+?)\s+(?:butonuna|dugmesine|düğmesine|simgeye|simgesine|sekmesine|ogesine|öğesine)?\s*t[ıi]kla",
