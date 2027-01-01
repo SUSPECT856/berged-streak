@@ -132,7 +132,6 @@ class BergerWindow:
         self.placeholder = "Berger'a mesaj yaz..."
         self.entry.insert(0, self.placeholder)
         self.entry.bind("<FocusIn>", self._clear_placeholder)
-        self.entry.bind("<Button-1>", self._focus_entry)
         self.entry.bind("<Return>", lambda _e: self.send_from_entry())
         self.send_btn = tk.Button(composer, text="➤", command=self.send_from_entry,
                                   bg="#526FCB", fg="white", activebackground=BLUE,
@@ -159,15 +158,6 @@ class BergerWindow:
         self.history.configure(state="disabled")
         self.history.see("end")
 
-    def _focus_entry(self, _event=None):
-        try:
-            self.entry.focus_force()
-            if self.entry.get() == self.placeholder:
-                self.entry.delete(0, "end")
-        except tk.TclError:
-            pass
-        return "break" if _event is not None else None
-
     def _clear_placeholder(self, _event):
         if self.entry.get() == self.placeholder:
             self.entry.delete(0, "end")
@@ -189,7 +179,7 @@ class BergerWindow:
         y = max(0, (self.root.winfo_screenheight()-height)//2)
         self.root.geometry("%dx%d+%d+%d" % (width, height, x, y))
         self.panel.pack(fill="both", expand=True)
-        self.root.after(120, self._focus_entry)
+        self.root.after(180, self.entry.focus_set)
 
     def collapse(self):
         self.expanded = False
