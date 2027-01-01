@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 
 from ai_brain import AIBrain
-from computer_control import capture_screen, available as computer_available, is_control_command
+from computer_control import capture_screen, available as computer_available, is_control_command, is_desktop_task
 
 BG = "#080D18"
 PANEL = "#0D1727"
@@ -279,7 +279,7 @@ class BergerWindow:
         self._set_busy(True)
         self.model_label.configure(text="İSTEK ANALİZ EDİLİYOR")
         # Yield focus to the app behind Berger before sending mouse/keyboard input.
-        hide_for_control = is_control_command(message)
+        hide_for_control = is_control_command(message) or is_desktop_task(message)
         if hide_for_control:
             self.root.withdraw()
 
@@ -295,6 +295,9 @@ class BergerWindow:
                 if target_match:
                     image = capture_screen()
                     answer = self.brain.click_screen_target(image, target_match.group(1).strip())
+                elif is_desktop_task(message):
+                    image = capture_screen()
+                    answer = self.brain.perform_desktop_task(image, message)
                 elif any(word in lower for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
                     image = capture_screen()
                     answer = self.brain.analyze_screen(image, message)
