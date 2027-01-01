@@ -1,4 +1,4 @@
-"""Windows 8.1 uyumlu, açık komutlarla fare/klavye kontrolü ve ekran yakalama."""
+"""Windows 8.1 uyumlu gerçek fare/klavye kontrolü ve ekran yakalama araçları."""
 from __future__ import annotations
 
 import io
