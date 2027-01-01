@@ -128,7 +128,7 @@ def is_control_command(message: str) -> bool:
             "ctrl+", "ctrl ", "kopyala", "yapistir", "tumunu sec",
             "geri al", "kaydet", "asagi kaydir", "yukari kaydir",
             "bosluk", "tikla", "sag tikla", "sol tikla", "cift tikla",
-            "geri donusum kutusu", "sesini yuk", "sesi yuk", "sesini kis",
+            "geri donusum kutusu", "cop kutusu", "sesini yuk", "sesi yuk", "sesini kis",
             "sesi kis", "sesi kapat", "sessize al", "testi coz",
             "soruyu coz", "sorulari coz", "sayfada", "ekranda"
         ))
