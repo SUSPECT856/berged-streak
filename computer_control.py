@@ -63,10 +63,12 @@ def is_control_command(message: str) -> bool:
         or any(term in text for term in (
             "sunu yaz", "klavyeden yaz", "metni yaz", "yaz:",
             "enter", "tab", "escape", "esc", "alt tab", "alt+tab",
-            "ctrl+", "ctrl ", "kopyala",
-            "yapistir", "tumunu sec", "geri al", "kaydet",
-            "asagi kaydir", "yukari kaydir", "bosluk", "tikla",
-            "sag tikla", "sol tikla", "cift tikla"
+            "ctrl+", "ctrl ", "kopyala", "yapistir", "tumunu sec",
+            "geri al", "kaydet", "asagi kaydir", "yukari kaydir",
+            "bosluk", "tikla", "sag tikla", "sol tikla", "cift tikla",
+            "geri donusum kutusu", "sesini yuk", "sesi yuk", "sesini kis",
+            "sesi kis", "sesi kapat", "sessize al", "testi coz",
+            "soruyu coz", "sorulari coz", "sayfada", "ekranda"
         ))
     )
 
@@ -76,6 +78,18 @@ def execute_command(message: str):
     if not available():
         return None
     text = _norm(message)
+
+
+    # Windows multimedia keys: send the command to the operating system.
+    if any(term in text for term in ("sesini yukselt", "sesi yukselt", "sesi ac", "volume up")):
+        pyautogui.press("volumeup", presses=5, interval=0.06)
+        return "Windows'a ses yükseltme komutunu gönderdim."
+    if any(term in text for term in ("sesini kis", "sesi kis", "volume down")):
+        pyautogui.press("volumedown", presses=5, interval=0.06)
+        return "Windows'a ses kısma komutunu gönderdim."
+    if any(term in text for term in ("sesi kapat", "sessize al", "mute")):
+        pyautogui.press("volumemute")
+        return "Windows'a sessize alma komutunu gönderdim."
 
     # Type text only when the user explicitly says "yaz".
     match = re.search(r"(?:şunu yaz|klavyeden yaz|metni yaz|yaz)\s*[:：]?\s+(.+)$", message, re.IGNORECASE)
