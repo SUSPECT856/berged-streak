@@ -1,107 +1,51 @@
-"""Berger: sohbet ve izinli açma komutları."""
+"""Gemini destekli Berger AI beyni."""
 from __future__ import annotations
 
-import json
 import os
-from openai import OpenAI
+from threading import Lock
+
+from google import genai
+from google.genai import types
+
 from computer import open_allowed_app, open_website
 
-SYSTEM_PROMPT = """Sen Berger adında Türkçe konuşan kişisel masaüstü asistanısın.
-Kullanıcıyla doğal, samimi ve kısa konuş.
-Kullanıcı bir uygulamayı açmanı isterse open_app aracını kullan.
-Kullanıcı bir web sitesi açmanı isterse open_website aracını kullan.
-Uygulama açmak için yalnızca şu uygulamaları seç: Chrome, Edge, Not Defteri,
-Hesap Makinesi, Paint, Dosya Gezgini, Görev Yöneticisi.
-Kullanıcı sadece site adını söylerse doğru ve bilinen resmi adresi kullan
-(ör. YouTube https://www.youtube.com, Google https://www.google.com).
-Bir uygulamanın listede olup olmadığından emin değilsen kullanıcıya sor.
-Dosya silme/değiştirme, mesaj gönderme, satın alma veya sosyal medyada paylaşma
-gibi eylemleri yapma. Bu ilk sürüm yalnızca sohbet eder ve uygulama/site açar.
-Bir işlem başarısız olursa bunu dürüstçe söyle; yapmış gibi davranma.
-"""
-
-TOOLS = [
-    {
-        "type": "function",
-        "name": "open_app",
-        "description": "Windows bilgisayarında izin verilen bir masaüstü uygulamasını aç.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "app_name": {
-                    "type": "string",
-                    "enum": ["Chrome", "Edge", "Not Defteri", "Hesap Makinesi", "Paint", "Dosya Gezgini", "Görev Yöneticisi"]
-                }
-            },
-            "required": ["app_name"],
-            "additionalProperties": False
-        },
-        "strict": True
-    },
-    {
-        "type": "function",
-        "name": "open_website",
-        "description": "Kullanıcının istediği web sitesini varsayılan tarayıcıda aç.",
-        "parameters": {
-            "type": "object",
-            "properties": {"url": {"type": "string"}},
-            "required": ["url"],
-            "additionalProperties": False
-        },
-        "strict": True
-    }
-]
+SYSTEM_INSTRUCTION = """
+Sen Berger adinda, Turkce konusan kisisel masaustu yapay zeka asistanisin.
+Kullanici ile dogal, samimi, zeki ve anlasilir konus.
+Masaustu uygulamasi acilmasi istenirse open_allowed_app aracini kullan.
+Internet sitesi acilmasi istenirse open_website aracini kullan.
+Izinli uygulamalar: Chrome, Edge, Not Defteri, Hesap Makinesi, Paint,
+Dosya Gezgini ve Gorev Yoneticisi.
+Google veya YouTube gibi bilinen site adlarinda resmi HTTPS adresini kullan.
+Yalnizca kullanicinin acikca istedigi acma islemlerini yap.
+Dosya silme/degistirme, mesaj gonderme, satin alma veya sosyal medyada
+paylasim yapma. Basarisiz islemi basarili gibi gosterme.
+""".strip()
 
 
 class AIBrain:
     def __init__(self) -> None:
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        if not api_key or api_key == "buraya_api_anahtarini_yaz":
-            raise RuntimeError("OPENAI_API_KEY ayarlanmamış. .env dosyasını doldur.")
-        self.client = OpenAI(api_key=api_key)
-        self.model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-        self.previous_response_id: str | None = None
-
-    def _run_tool(self, name: str, arguments: str) -> str:
-        try:
-            args = json.loads(arguments)
-            if name == "open_app":
-                return open_allowed_app(args["app_name"])
-            if name == "open_website":
-                return open_website(args["url"])
-            return "Bilinmeyen araç isteği."
-        except Exception as exc:
-            return f"İşlem yapılamadı: {exc}"
-
-    def reply(self, message: str) -> str:
-        response = self.client.responses.create(
-            model=self.model,
-            instructions=SYSTEM_PROMPT,
-            input=message,
-            tools=TOOLS,
-            previous_response_id=self.previous_response_id,
-        )
-
-        # Model araç çağırırsa çalıştır, sonucu modele geri ver.
-        for _ in range(3):
-            calls = [item for item in response.output if item.type == "function_call"]
-            if not calls:
-                break
-            outputs = []
-            for call in calls:
-                result = self._run_tool(call.name, call.arguments)
-                outputs.append({
-                    "type": "function_call_output",
-                    "call_id": call.call_id,
-                    "output": result,
-                })
-            response = self.client.responses.create(
-                model=self.model,
-                instructions=SYSTEM_PROMPT,
-                input=outputs,
-                tools=TOOLS,
-                previous_response_id=response.id,
+        api_key = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+        if not api_key or api_key == "BURAYA_API_ANAHTARINI_YAPISTIR":
+            raise RuntimeError(
+                "Gemini API anahtari bulunamadi. Berger AI klasorundeki .env dosyasini doldur."
             )
 
-        self.previous_response_id = response.id
-        return response.output_text.strip() or "Bu kez yanıt oluşturamadım. Tekrar dener misin?"
+        self.model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+        self.client = genai.Client(api_key=api_key)
+        self.chat = self.client.chats.create(
+            model=self.model,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+                tools=[open_allowed_app, open_website],
+                temperature=0.45,
+            ),
+        )
+        self._lock = Lock()
+
+    def reply(self, message: str) -> str:
+        if not message.strip():
+            return "Bir mesaj yazarsan yardimci olabilirim."
+        with self._lock:
+            response = self.chat.send_message(message.strip())
+        return (response.text or "Su anda yanit olusturamadim. Tekrar dener misin?").strip()
