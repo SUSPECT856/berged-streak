@@ -13,7 +13,7 @@ from google import genai
 from google.genai import types
 
 from computer import try_handle_local_command, is_empty_recycle_bin_command, empty_recycle_bin
-from computer_control import execute_command, click_at, execute_visual_action
+from computer_control import execute_command, click_at, execute_visual_action, execute_intent_action, is_natural_desktop_request
 
 SYSTEM_INSTRUCTION = """
 Sen Berger'sin: Türkçe konuşan, doğal, hızlı ve pratik bir masaüstü asistanı.
@@ -104,6 +104,56 @@ class AIBrain:
             raise RuntimeError("Gemini kullanım sınırına ulaşıldı. Yedek modeller de yanıt veremedi; biraz sonra tekrar dene.")
         raise RuntimeError("Gemini'ye bağlanamadım: " + detail)
 
+    def _handle_natural_desktop_request(self, message: str):
+        """Translate varied Turkish wording into a small, validated OS action plan."""
+        prompt = (
+            "Classify the user's Turkish request. Return ONLY one JSON object. "
+            'If it is not a direct computer-control request, use {"is_action":false,"message":""}. '
+            'If it is an action, use {"is_action":true,"message":"short Turkish intent","actions":[...]} . '
+            "Allowed action schemas: "
+            '{"type":"open_url","url":"https://..."}, '
+            '{"type":"search_web","query":"..."} , '
+            '{"type":"open_app","name":"Windows app name"}, '
+            '{"type":"move","dx":100,"dy":0} OR {"type":"move","x":500,"y":300}, '
+            '{"type":"click","x":500,"y":300}, '
+            '{"type":"type","text":"..."} , '
+            '{"type":"press","key":"enter"}, '
+            '{"type":"volume","direction":"up|down|mute","steps":5}, '
+            '{"type":"scroll","amount":-4}. '
+            "Maximum 3 actions. Understand synonyms and informal Turkish naturally: "
+            "'sesi alçalt/kıs/azalt/sessizleştir' means volume down; "
+            "'fareyi sağa/sola/yukarı/aşağı hareket ettir' means relative mouse movement; "
+            "'Google'ı aç ve X ara' means search_web query X; "
+            "'Google'ı aç ve X yaz' means open_url Google then type X only if a text field is clearly focused. "
+            "For vague movement with no direction or coordinates, do NOT guess; return is_action true with no actions and ask a short clarification. "
+            "Never invent that an action happened. Never create actions for deleting files, emptying bins, sending messages, purchases, payments, passwords, or security changes. "
+            "For opening an app not known, open_app with its exact name. "
+            "User request: " + message
+        )
+        with self._lock:
+            raw = self._generate(prompt)
+        match = re.search(r"\{.*\}", raw, re.S)
+        if not match:
+            return None
+        try:
+            plan = json.loads(match.group(0))
+        except Exception:
+            return None
+        if not plan.get("is_action"):
+            return None
+        actions = plan.get("actions", [])
+        if not isinstance(actions, list):
+            return "İsteği bilgisayar işlemine çeviremedim; bir kez daha farklı ifade eder misin?"
+        if not actions:
+            return str(plan.get("message") or "Hangi yöne veya hangi konuma hareket etmemi istediğini belirtir misin?")
+        results = []
+        for action in actions[:3]:
+            try:
+                results.append(execute_intent_action(action))
+            except Exception as exc:
+                return "İşlemi gerçekleştiremedim: " + str(exc)
+        return "İşlem adımları:\n" + "\n".join("- " + item for item in results)
+
     def reply(self, message: str) -> str:
         message = message.strip()
         if not message:
@@ -136,6 +186,11 @@ class AIBrain:
         control_result = execute_command(message)
         if control_result is not None:
             return control_result
+
+        if is_natural_desktop_request(message):
+            action_result = self._handle_natural_desktop_request(message)
+            if action_result is not None:
+                return action_result
 
         with self._lock:
             transcript = []
