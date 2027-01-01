@@ -51,6 +51,68 @@ def click_at(x: int, y: int):
     return "Ekranda seçtiğin noktaya tıkladım."
 
 
+
+def is_desktop_task(message: str) -> bool:
+    text = _norm(message)
+    markers = (
+        "testi coz", "test coz", "soruyu coz", "sorulari coz",
+        "soruyu cevapla", "sorulari cevapla", "formu doldur",
+        "sayfada", "ekrandaki", "ekranda", "butona tikla",
+        "secenegi sec", "sec ve", "siteye gir", "web sitesinde",
+        "bilgisayarda yap", "bu islemi yap"
+    )
+    return any(marker in text for marker in markers)
+
+
+def execute_visual_action(action: dict) -> str:
+    """Execute one bounded action selected from a user-authorized screenshot task."""
+    if not available():
+        raise RuntimeError("Fare/klavye kontrolü için Windows ve PyAutoGUI gerekiyor.")
+    kind = str(action.get("type", "")).lower()
+    width, height = pyautogui.size()
+    if kind == "click":
+        x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Model ekran dışı koordinat verdi; tıklama iptal edildi.")
+        pyautogui.click(x, y)
+        return "Tıklandı (%d,%d)." % (x, y)
+    if kind == "move":
+        x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Model ekran dışı koordinat verdi; fare hareketi iptal edildi.")
+        pyautogui.moveTo(x, y, duration=0.15)
+        return "Fare taşındı."
+    if kind == "type":
+        value = str(action.get("text", ""))[:1200]
+        if not value:
+            raise ValueError("Yazılacak metin boş.")
+        try:
+            import pyperclip
+            pyperclip.copy(value)
+            pyautogui.hotkey("ctrl", "v")
+        except Exception:
+            pyautogui.write(value, interval=0.01)
+        return "Metin klavyeyle yazıldı."
+    if kind == "press":
+        key = str(action.get("key", "")).lower()
+        allowed = {"enter","tab","esc","escape","backspace","delete","space","up","down","left","right","home","end","pageup","pagedown","volumeup","volumedown"}
+        if key not in allowed:
+            raise ValueError("Bu tuş güvenlik nedeniyle izinli değil: " + key)
+        pyautogui.press(key)
+        return "Tuş gönderildi: " + key
+    if kind == "hotkey":
+        keys = action.get("keys", [])
+        allowed = {"ctrl","alt","shift","tab","enter","a","c","v","x","z","s","w","t","f"}
+        if not isinstance(keys, list) or not 1 < len(keys) <= 3 or any(str(k).lower() not in allowed for k in keys):
+            raise ValueError("Kısayol izin verilen tuşlardan oluşmuyor.")
+        pyautogui.hotkey(*[str(k).lower() for k in keys])
+        return "Klavye kısayolu gönderildi."
+    if kind == "scroll":
+        amount = max(-8, min(8, int(action.get("amount", 0))))
+        pyautogui.scroll(amount)
+        return "Ekran kaydırıldı."
+    raise ValueError("Bilinmeyen görsel işlem türü: " + kind)
+
 def is_control_command(message: str) -> bool:
     text = _norm(message)
     if any(word in text.split() for word in ("ac", "baslat", "calistir", "open", "launch")):
