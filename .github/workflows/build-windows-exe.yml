@@ -28,7 +28,7 @@ jobs:
           python -m pip install -r requirements.txt "pyinstaller==6.11.1"
 
       - name: Check Python source
-        run: python -m compileall -q main.py app.py ai_brain.py computer.py
+        run: python -m compileall -q main.py app.py ai_brain.py computer.py computer_control.py
 
       - name: Build standalone Windows EXE
         run: >
@@ -39,6 +39,14 @@ jobs:
           --windowed
           --name BergerAI
           --collect-all google.genai
+          --collect-all pyautogui
+          --hidden-import pyperclip
+          --hidden-import pyscreeze
+          --hidden-import pygetwindow
+          --hidden-import mouseinfo
+          --hidden-import pymsgbox
+          --hidden-import pytweening
+          --hidden-import pyrect
           --copy-metadata google-genai
           main.py
 
@@ -80,7 +88,10 @@ jobs:
           1. Run BERGER_KURULUM.bat and add your Gemini API key to .env.
           2. Save .env.
           3. Run BERGER_BASLAT.bat.
-          Your API key is stored locally in .env and is not embedded in the EXE.
+          Ekranı İncele: Ekran görüntüsü yalnızca sen istediğinde Gemini'ye gönderilir.
+          Fare/Klavye: "500,300 noktasına tıkla", "fareyi 500 300 konumuna taşı",
+          "şunu yaz: Merhaba" gibi açık komutları kullan.
+          API anahtarı yalnızca yerel .env dosyasında saklanır.
           '@ | Set-Content -Encoding UTF8 release/OKU.txt
           Compress-Archive -Path release/* -DestinationPath BergerAI-Windows81.zip -Force
 
