@@ -109,10 +109,12 @@ def execute_command(message: str):
         "esc": "esc", "escape": "esc", "sil": "backspace",
         "geri sil": "backspace", "bosluk": "space", "space": "space",
         "yukari ok": "up", "asagi ok": "down", "sol ok": "left", "sag ok": "right",
-        "ctrl c": "ctrl", "kopyala": "ctrl_c", "ctrl v": "ctrl_v",
-        "yapistir": "ctrl_v", "ctrl a": "ctrl_a", "tumunu sec": "ctrl_a",
-        "ctrl z": "ctrl_z", "geri al": "ctrl_z", "ctrl s": "ctrl_s", "kaydet": "ctrl_s",
-        "alt tab": "alt_tab",
+        "ctrl c": "ctrl", "ctrl+c": "ctrl", "kopyala": "ctrl_c",
+        "ctrl v": "ctrl_v", "ctrl+v": "ctrl_v", "yapistir": "ctrl_v",
+        "ctrl a": "ctrl_a", "ctrl+a": "ctrl_a", "tumunu sec": "ctrl_a",
+        "ctrl z": "ctrl_z", "ctrl+z": "ctrl_z", "geri al": "ctrl_z",
+        "ctrl s": "ctrl_s", "ctrl+s": "ctrl_s", "kaydet": "ctrl_s",
+        "alt tab": "alt_tab", "alt+tab": "alt_tab",
     }
     for phrase, action in sorted(key_phrases.items(), key=lambda item: len(item[0]), reverse=True):
         if text == phrase or text.endswith(" " + phrase) or text.startswith(phrase + " "):
