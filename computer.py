@@ -149,7 +149,7 @@ def _chrome_executable() -> str:
 def _search_in_chrome(message: str):
     import re
     match = re.search(
-        r"\\b(?:google\\s+)?chrome(?:\\s*(?:['’]?)(?:da|de|ta|te))?\\s+(.+?)\\s+(?:diye\\s+)?ara\\s*[.!?]*$",
+        r"\b(?:google\s+)?chrome(?:\s*(?:['’]?)(?:da|de|ta|te))?\s+(.+?)\s+(?:diye\s+)?ara\s*[.!?]*$",
         message, re.IGNORECASE
     )
     if not match:
@@ -192,8 +192,8 @@ def _focus_process_window(pid: int) -> bool:
 def _open_notepad_and_type(message: str):
     import re
     match = re.search(
-        r"not\\s+defter(?:i|ini)\\s+ac\\s+(?:ve\\s+)?(.+?)\\s+yaz\\s*[.!?]*$",
-        _norm(message), re.IGNORECASE
+        r"not\s+defter\w*\s+a[cç]\s+(?:ve\s+)?(.+?)\s+yaz\s*[.!?]*$",
+        message, re.IGNORECASE
     )
     if not match:
         return None
