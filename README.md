@@ -1,19 +1,36 @@
-# Berger AI — Windows masaustu uygulamasi
+# Berger AI — Windows 8.1 masaüstü asistanı
 
-Berger AI, Dynamic Island esintili acilir bir masaustu kapsulu ve sohbet paneli sunar. Gemini ile Turkce sohbet eder ve ilk surumde izin verilen uygulama/site acma islemlerini yapar.
+Berger, Windows 8.1 ile uyumlu olacak şekilde Python/Tkinter tabanında hazırlanmış, Gemini destekli bir masaüstü asistanıdır.
 
-## EXE olarak indirme
-GitHub deposundaki **Actions** bolumunden "Build Berger AI for Windows" calismasinin tamamlanmasini bekleyin. Basarili calisma icindeki **BergerAI-Windows** artifact ZIP dosyasini indirin ve bir klasore cikarin.
+## Özellikler
+- Dynamic Island esintili açılır masaüstü kapsülü ve yenilenmiş sohbet arayüzü.
+- Türkçe sohbet; kısa görevlerde hızlı model, daha zor görevlerde daha güçlü model seçimi ve yoğunlukta yedek model denemesi.
+- Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini, Görev Yöneticisi, Chrome, Edge ve izinli web sitelerini açma.
+- Fareyi koordinata taşıma, koordinata tıklama, çift tıklama, kaydırma ve klavyede yaygın tuş/kısayolları kullanma.
+- Kullanıcının açık isteğiyle masaüstü ekran görüntüsü alma ve Gemini ile görsel analiz.
+- Türkçe metin yazma desteği.
 
-## Ilk kullanim
-1. Cikardiginiz klasorde `BERGER_KURULUM.bat` dosyasini calistirin.
-2. Acilan `.env` dosyasina kendi Gemini API anahtarinizi yazip kaydedin.
-3. `BERGER_BASLAT.bat` dosyasina cift tiklayin.
+## Kurulum
+1. ZIP dosyasını yeni bir klasöre çıkar.
+2. `BERGER_KURULUM.bat` dosyasını çalıştır.
+3. Açılan `.env` dosyasına Gemini API anahtarını ekle ve kaydet.
+4. `BERGER_BASLAT.bat` dosyasını çalıştır.
 
-API anahtari EXE dosyasina gomulmez. `.env` dosyasinda yerel olarak saklanir; bu dosyayi kimseyle paylasmayin.
+API anahtarı EXE'ye gömülmez; yalnızca aynı klasördeki yerel `.env` dosyasında tutulur. Bu dosyayı kimseyle paylaşma.
 
-## Gelistirme
-Python 3.13, `pip install -r requirements.txt` ve `python main.py` ile calistirilabilir.
+## Kullanım örnekleri
+- `Not Defteri'ni aç`
+- `Google'ı aç`
+- `500,300 noktasına tıkla`
+- `Fareyi 500 300 konumuna taşı`
+- `Şunu yaz: Merhaba, nasılsın?`
+- `Ctrl+C`, `Ctrl+V`, `Alt+Tab`, `Enter`
+- Sohbete `Ekranımı incele` yaz veya **Ekranı incele** düğmesine bas.
 
-## Ilk surum sinirlari
-Chrome, Edge, Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini ve Gorev Yoneticisi acilabilir. Rastgele terminal komutu calistirma, dosya silme, satin alma veya sosyal medyada paylasim yapma ozelligi yoktur.
+## Ekran ve gizlilik
+Berger ekranı arka planda sürekli izlemez. Ekran görüntüsü yalnızca kullanıcı ekran analizi istediğinde alınır ve yanıt oluşturmak için Gemini API'ye gönderilir. Bilgisayar kontrolü yalnızca açık komutlarla yapılır. PyAutoGUI'nin acil durdurma koruması açıktır; fareyi ekranın sol üst köşesine götürmek otomasyon eylemini durdurur.
+
+Dosya silme, satın alma, mesaj gönderme veya sosyal medyada paylaşım gibi hassas işlemler otomatik yapılmaz.
+
+## Teknik not
+Windows 8.1 uyumluluğu için EXE, GitHub Actions üzerinde Python 3.10 ile derlenir. Kullanılan arayüz Tkinter'dır. Kaynak kodu geliştirme için `pip install -r requirements.txt` ve `python main.py` komutlarını kullanabilirsin.
