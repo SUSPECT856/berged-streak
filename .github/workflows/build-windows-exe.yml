@@ -2,7 +2,7 @@ name: Build Berger AI for Windows 8.1
 
 on:
   push:
-    branches: [main]
+    branches: [main, openskydiver-win81-port]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           python -m pip install -r requirements.txt "pyinstaller==6.11.1"
 
       - name: Check Python source
-        run: python -m compileall -q main.py app.py ai_brain.py computer.py computer_control.py
+        run: python -m compileall -q main.py app.py ai_brain.py computer.py computer_control.py win_compat.py
 
       - name: Build standalone Windows EXE
         run: >
