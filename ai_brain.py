@@ -123,10 +123,9 @@ class AIBrain:
             return "Devam etmek için 'Evet', vazgeçmek için 'İptal' yaz."
 
         if is_empty_recycle_bin_command(message):
-            try:
-                try_handle_local_command("Geri Dönüşüm Kutusu'nu aç")
-            except Exception:
-                pass
+            open_result = try_handle_local_command("Geri Dönüşüm Kutusu'nu aç")
+            if not open_result or "açıldı" not in open_result.lower():
+                return "Geri Dönüşüm Kutusu açılamadı; boşaltma işlemini başlatmadım. " + str(open_result or "")
             self.pending_confirmation = "empty_recycle_bin"
             return "Geri Dönüşüm Kutusu'nu açtım. İçindeki dosyalar kalıcı olarak silinebilir. Boşaltmamı onaylıyor musun? 'Evet' veya 'İptal' yaz."
 
