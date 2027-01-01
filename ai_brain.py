@@ -12,8 +12,8 @@ from threading import Lock
 from google import genai
 from google.genai import types
 
-from computer import try_handle_local_command
-from computer_control import execute_command, click_at
+from computer import try_handle_local_command, is_empty_recycle_bin_command, empty_recycle_bin
+from computer_control import execute_command, click_at, execute_visual_action
 
 SYSTEM_INSTRUCTION = """
 Sen Berger'sin: Türkçe konuşan, doğal, hızlı ve pratik bir masaüstü asistanı.
@@ -36,6 +36,7 @@ class AIBrain:
         self.history = []
         self._lock = Lock()
         self.last_model = self.default_model
+        self.pending_confirmation = None
 
     @staticmethod
     def _is_complex(message: str) -> bool:
@@ -107,6 +108,23 @@ class AIBrain:
         message = message.strip()
         if not message:
             return "Buradayım. Ne yapmak istersin?"
+
+        normalized = message.lower().replace("ı", "i").strip(" .!?")
+        if self.pending_confirmation == "empty_recycle_bin":
+            if normalized in {"hayir", "iptal", "vazgectim", "dur"}:
+                self.pending_confirmation = None
+                return "İşlem iptal edildi. Geri Dönüşüm Kutusu'na dokunmadım."
+            if normalized in {"evet", "onayliyorum", "onayla", "tamam", "bosalt"}:
+                self.pending_confirmation = None
+                try:
+                    return empty_recycle_bin()
+                except Exception as exc:
+                    return "Geri Dönüşüm Kutusu boşaltılamadı: " + str(exc)
+            return "Devam etmek için 'Evet', vazgeçmek için 'İptal' yaz."
+
+        if is_empty_recycle_bin_command(message):
+            self.pending_confirmation = "empty_recycle_bin"
+            return "Bu işlem Geri Dönüşüm Kutusu'ndaki dosyaları kalıcı olarak silebilir. Devam etmemi onaylıyor musun? 'Evet' veya 'İptal' yaz."
 
         # Direct, deterministic local actions do not wait for a language model.
         local_result = try_handle_local_command(message)
