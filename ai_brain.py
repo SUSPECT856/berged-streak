@@ -184,8 +184,6 @@ class AIBrain:
             time.sleep(0.45)
             from computer_control import capture_screen
             image_bytes = capture_screen()
-            if plan.get("done"):
-                return str(plan.get("message") or "İstenen adımları tamamladım.")[:500]
         return "Bazı adımları uyguladım ancak görev tamamlandı mı emin olamadım. Ekranı inceleyip devam etmemi isteyebilirsin."
 
     def analyze_screen(self, image_bytes: bytes, question: str = "Ekranımda ne olduğunu açık ve kısa şekilde anlat."):
