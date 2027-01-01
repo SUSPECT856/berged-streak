@@ -241,7 +241,7 @@ def try_handle_local_command(message: str):
             return _open_notepad_and_type(message)
         except Exception as exc:
             return "Not Defteri işlemi tamamlanamadı: " + str(exc)
-    if "chrome" in text and "ara" in text:
+    if ("chrome" in text or "youtube" in text) and "ara" in text:
         try:
             result = _search_in_chrome(message)
             if result is not None:
