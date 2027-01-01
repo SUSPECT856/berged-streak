@@ -319,10 +319,12 @@ class AIBrain:
                 action["x"] = max(0, min(screen_width - 1, int(raw_x * screen_width / image_width)))
                 action["y"] = max(0, min(screen_height - 1, int(raw_y * screen_height / image_height)))
 
-            signature = (action.get("type"), action.get("x"), action.get("y"),
-                         action.get("amount"), action.get("key"))
-            repeated_actions[signature] = repeated_actions.get(signature, 0) + 1
-            if repeated_actions[signature] > 1:
+            signature = None
+            if action.get("type") in ("move", "click", "double_click", "right_click"):
+                signature = (action.get("type"), action.get("x"), action.get("y"))
+            if signature is not None:
+                repeated_actions[signature] = repeated_actions.get(signature, 0) + 1
+            if signature is not None and repeated_actions[signature] > 1:
                 history.append({"action": action, "result": "Bu eylem zaten denendi; tekrarlama, yeni hedef/konum bul."})
                 if progress_callback:
                     try:
