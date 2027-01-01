@@ -48,10 +48,15 @@ def execute_command(message: str):
     text = _norm(message)
 
     # Type text only when the user explicitly says "yaz".
-    match = re.search(r"(?:sunu yaz|klavyeden yaz|metni yaz|yaz)s*[:：]?s+(.+)$", text)
+    match = re.search(r"(?:sunu yaz|klavyeden yaz|metni yaz|yaz)\\s*[:：]?\\s+(.+)$", text)
     if match:
         payload = message[match.start(1):].strip()
-        pyautogui.write(payload, interval=0.015)
+        try:
+            import pyperclip
+            pyperclip.copy(payload)
+            pyautogui.hotkey("ctrl", "v")
+        except Exception:
+            pyautogui.write(payload, interval=0.015)
         return "İstediğin metni klavyeden yazdım."
 
     # Coordinate click: "500 300 noktasına tıkla" / "500,300 tıkla".
