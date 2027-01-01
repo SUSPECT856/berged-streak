@@ -77,7 +77,9 @@ def is_desktop_task(message: str) -> bool:
         "secenegi sec", "sec ve", "siteye gir", "web sitesinde",
         "bilgisayarda yap", "bu islemi yap", "ilk video", "ilk site", "ilk sonuca",
         "ilk sonucu", "ilkine tikla", "birinciye tikla", "videoyu ac", "siteyi ac",
-        "kapat", "sekme", "sayfayi yenile", "yenile", "geri don"
+        "kapat", "sekme", "sayfayi yenile", "yenile", "geri don",
+        "uzerine gel", "ustune gel", "fareyi gotur", "imleci gotur",
+        "klasorun ustune", "klasorun uzerine", "simgenin ustune", "dosyanin ustune"
     )
     return any(marker in text for marker in markers)
 
@@ -93,7 +95,19 @@ def execute_visual_action(action: dict) -> str:
         if not (0 <= x < width and 0 <= y < height):
             raise ValueError("Model ekran dışı koordinat verdi; tıklama iptal edildi.")
         pyautogui.click(x, y)
-        return "Tıklandı (%d,%d)." % (x, y)
+        return "Tıklama komutu gönderildi (%d,%d)." % (x, y)
+    if kind == "double_click":
+        x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Model ekran dışı koordinat verdi; çift tıklama iptal edildi.")
+        pyautogui.doubleClick(x, y, interval=0.12)
+        return "Çift tıklama komutu gönderildi (%d,%d)." % (x, y)
+    if kind == "right_click":
+        x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Model ekran dışı koordinat verdi; sağ tıklama iptal edildi.")
+        pyautogui.rightClick(x, y)
+        return "Sağ tıklama komutu gönderildi (%d,%d)." % (x, y)
     if kind == "move":
         x, y = int(action["x"]), int(action["y"])
         if not (0 <= x < width and 0 <= y < height):
