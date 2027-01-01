@@ -104,9 +104,140 @@ def empty_recycle_bin() -> str:
     return "Windows Geri Dönüşüm Kutusu boşaltma işlemini başarıyla tamamladı."
 
 
+def _desktop_directory() -> Path:
+    home = Path.home()
+    candidates = [
+        home / "Desktop",
+        Path(os.environ.get("USERPROFILE", str(home))) / "Desktop",
+        Path(os.environ.get("OneDrive", "")) / "Desktop" if os.environ.get("OneDrive") else home / "Desktop",
+    ]
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    raise RuntimeError("Masaüstü klasörünün konumunu bulamadım.")
+
+
+def _create_desktop_folder() -> str:
+    desktop = _desktop_directory()
+    base = "Yeni klasör"
+    target = desktop / base
+    index = 2
+    while target.exists():
+        target = desktop / (base + " (" + str(index) + ")")
+        index += 1
+    target.mkdir()
+    if not target.is_dir():
+        raise RuntimeError("Klasör oluşturulduğu doğrulanamadı.")
+    return "Masaüstünde klasör oluşturdum: " + str(target)
+
+
+def _chrome_executable() -> str:
+    candidates = [
+        Path(os.environ.get("PROGRAMFILES", "C:/Program Files")) / "Google/Chrome/Application/chrome.exe",
+        Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")) / "Google/Chrome/Application/chrome.exe",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
+    ]
+    executable = next((p for p in candidates if p.is_file()), None)
+    if executable:
+        return str(executable)
+    found = shutil.which("chrome.exe") or shutil.which("chrome")
+    if found:
+        return found
+    raise RuntimeError("Google Chrome bilgisayarda kurulu görünmüyor.")
+
+
+def _search_in_chrome(message: str):
+    import re
+    match = re.search(
+        r"\\b(?:google\\s+)?chrome(?:\\s*(?:['’]?)(?:da|de|ta|te))?\\s+(.+?)\\s+(?:diye\\s+)?ara\\s*[.!?]*$",
+        message, re.IGNORECASE
+    )
+    if not match:
+        return None
+    query = match.group(1).strip(" '’")
+    if not query:
+        return "Chrome'da aramamı istediğin kelimeyi de yaz."
+    url = "https://www.google.com/search?q=" + __import__("urllib.parse", fromlist=["quote_plus"]).quote_plus(query)
+    executable = _chrome_executable()
+    process = subprocess.Popen([executable, url], shell=False)
+    if process.poll() is not None:
+        raise RuntimeError("Chrome başlatılamadı.")
+    return "Chrome'u açıp Google'da şu aramayı başlattım: " + query
+
+
+def _focus_process_window(pid: int) -> bool:
+    if platform.system() != "Windows":
+        return False
+    user32 = ctypes.windll.user32
+    found = {"hwnd": 0}
+    enum_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def callback(hwnd, _):
+        process_id = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process_id))
+        if process_id.value == pid and user32.IsWindowVisible(hwnd):
+            found["hwnd"] = hwnd
+            return False
+        return True
+
+    user32.EnumWindows(enum_type(callback), 0)
+    hwnd = found["hwnd"]
+    if not hwnd:
+        return False
+    user32.ShowWindow(hwnd, 5)
+    user32.SetForegroundWindow(hwnd)
+    return user32.GetForegroundWindow() == hwnd
+
+
+def _open_notepad_and_type(message: str):
+    import re
+    match = re.search(
+        r"not\\s+defter(?:i|ini)\\s+ac\\s+(?:ve\\s+)?(.+?)\\s+yaz\\s*[.!?]*$",
+        _norm(message), re.IGNORECASE
+    )
+    if not match:
+        return None
+    payload = match.group(1).strip()
+    if not payload:
+        return "Not Defteri'ne yazmamı istediğin metni belirt."
+    if platform.system() != "Windows":
+        raise RuntimeError("Not Defteri işlemi yalnızca Windows'ta destekleniyor.")
+    import time
+    process = subprocess.Popen(["notepad.exe"], shell=False)
+    time.sleep(0.9)
+    if not _focus_process_window(process.pid):
+        raise RuntimeError("Not Defteri açıldı ancak penceresini öne getiremedim; metni yanlış yere yazmamak için durdum.")
+    try:
+        import pyperclip
+        import pyautogui
+        pyperclip.copy(payload)
+        pyautogui.hotkey("ctrl", "v")
+    except Exception as exc:
+        raise RuntimeError("Not Defteri açıldı ancak metni yapıştıramadım: " + str(exc))
+    return "Not Defteri'ni açtım ve metni yapıştırdım: " + payload
+
+
 def try_handle_local_command(message: str):
     """Açma komutlarını LLM'ye göndermeden, hızlı ve deterministik çalıştır."""
     text = _norm(message)
+    # Multi-step requests must be handled before the generic app opener returns.
+    if "masaustu" in text and any(word in text for word in ("klasor", "dosya")) and any(word in text for word in ("olustur", "kur", "ac")):
+        try:
+            return _create_desktop_folder()
+        except Exception as exc:
+            return "Masaüstünde klasör oluşturamadım: " + str(exc)
+    if "not defter" in text and "ac" in text and "yaz" in text:
+        try:
+            return _open_notepad_and_type(message)
+        except Exception as exc:
+            return "Not Defteri işlemi tamamlanamadı: " + str(exc)
+    if "chrome" in text and "ara" in text:
+        try:
+            result = _search_in_chrome(message)
+            if result is not None:
+                return result
+        except Exception as exc:
+            return "Chrome araması başlatılamadı: " + str(exc)
     if _is_recycle_bin_mentioned(text) and any(x in text for x in ("ac", "goster", "goruntule")):
         if platform.system() != "Windows":
             return "Geri Dönüşüm Kutusu yalnızca Windows'ta açılabilir."
