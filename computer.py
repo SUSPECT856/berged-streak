@@ -147,22 +147,31 @@ def _chrome_executable() -> str:
 
 
 def _search_in_chrome(message: str):
+    """Parse natural Turkish browser-search requests without typing into an unknown field."""
     import re
-    match = re.search(
-        r"\b(?:google\s+)?chrome(?:\s*(?:['’]?)(?:da|de|ta|te))?\s+(.+?)\s+(?:diye\s+)?ara\s*[.!?]*$",
-        message, re.IGNORECASE
-    )
-    if not match:
+    raw = message.strip()
+    normalized = _norm(raw)
+    # Accept: Chrome'u aç ve X ara / Chrome'da X ara / YouTube'da X ara.
+    if not any(term in normalized for term in ("chrome", "youtube")) or "ara" not in normalized:
         return None
-    query = match.group(1).strip(" '’")
+    query = raw
+    query = re.sub(r"^.*?\\b(?:chrome|google chrome|youtube)\\b", "", query, flags=re.IGNORECASE).strip()
+    query = re.sub(r"^[’'\\s]*(?:(?:u|yu|yi|ya|da|de|ta|te)\\b)?[’'\\s]*", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"^(?:yu|yi|ya)?\\s*a[cç]\\s+(?:ve\\s+)?", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"^ve\\s+", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"\\s+(?:diye\\s+)?ara\\s*[.!?]*$", "", query, flags=re.IGNORECASE).strip(" \\t'’")
     if not query:
-        return "Chrome'da aramamı istediğin kelimeyi de yaz."
-    url = "https://www.google.com/search?q=" + __import__("urllib.parse", fromlist=["quote_plus"]).quote_plus(query)
+        return "Ne aramamı istediğini belirtir misin?"
+    from urllib.parse import quote_plus
+    if "youtube" in normalized:
+        url = "https://www.youtube.com/results?search_query=" + quote_plus(query)
+        target = "YouTube"
+    else:
+        url = "https://www.google.com/search?q=" + quote_plus(query)
+        target = "Google"
     executable = _chrome_executable()
-    process = subprocess.Popen([executable, url], shell=False)
-    if process.poll() is not None:
-        raise RuntimeError("Chrome başlatılamadı.")
-    return "Chrome'u açıp Google'da şu aramayı başlattım: " + query
+    subprocess.Popen([executable, url], shell=False)
+    return "Chrome'da " + target + " aramasını açtım: " + query
 
 
 def _focus_process_window(pid: int) -> bool:
