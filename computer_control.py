@@ -41,9 +41,21 @@ def screen_size():
     return pyautogui.size()
 
 
+def click_at(x: int, y: int):
+    if not available():
+        raise RuntimeError("Fare kontrolü bu sistemde kullanılamıyor.")
+    width, height = pyautogui.size()
+    if not (0 <= int(x) < width and 0 <= int(y) < height):
+        raise ValueError("Hedef koordinat ekranın dışında.")
+    pyautogui.click(int(x), int(y))
+    return "Ekranda seçtiğin noktaya tıkladım."
+
+
 def is_control_command(message: str) -> bool:
     text = _norm(message)
     if any(word in text.split() for word in ("ac", "baslat", "calistir", "open", "launch")):
+        return True
+    if "ekrandaki" in text and "tikla" in text:
         return True
     return bool(
         re.search(r"\\d{1,4}\\s*[, ]\\s*\\d{1,4}.*tikla", text)
