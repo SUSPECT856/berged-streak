@@ -156,7 +156,8 @@ class AIBrain:
                 results.append(execute_intent_action(action))
             except Exception as exc:
                 return "İşlemi gerçekleştiremedim: " + str(exc)
-        return "İşlem adımları:\n" + "\n".join("- " + item for item in results)
+        return "İşlem adımları:\n" + "
+".join("- " + item for item in results)
 
     def reply(self, message: str) -> str:
         message = message.strip()
@@ -201,7 +202,8 @@ class AIBrain:
             for role, text in self.history[-8:]:
                 transcript.append(("Kullanıcı: " if role == "user" else "Berger: ") + text)
             transcript.append("Kullanıcı: " + message)
-            answer = self._generate("\n".join(transcript) + "\nBerger:")
+            answer = self._generate("
+".join(transcript) + "\nBerger:")
             self.history.extend([("user", message), ("model", answer)])
             self.history = self.history[-12:]
             return answer
@@ -214,7 +216,7 @@ class AIBrain:
         # Fast path: for a clearly named hover target, try Windows UI Automation
         # first. This avoids a vision-model round trip for ordinary desktop icons.
         hover_match = re.search(
-            r"(?:fareyi\\s+|imleci\\s+)?(.+?)\\s+(?:uzerine|ustune)\\s+(?:getir|gotur|gel)$",
+            r"(?:fareyi\s+|imleci\s+)?(.+?)\s+(?:uzerine|ustune)\s+(?:getir|gotur|gel)$",
             task.strip(), re.IGNORECASE,
         )
         if hover_match:
@@ -266,7 +268,7 @@ class AIBrain:
             )
             with self._lock:
                 raw = self._generate(prompt, image_bytes=image_bytes)
-            match = re.search(r"\\{.*\\}", raw, re.S)
+            match = re.search(r"\{.*\}", raw, re.S)
             if not match:
                 raise RuntimeError("Görsel görev planı okunamadı: " + raw[:180])
             try:
@@ -284,7 +286,7 @@ class AIBrain:
                 )
                 with self._lock:
                     verification = self._generate(verify_prompt, image_bytes=fresh)
-                vm = re.search(r"\\{.*?\\}", verification, re.S)
+                vm = re.search(r"\{.*?\}", verification, re.S)
                 if vm:
                     try:
                         verdict = json.loads(vm.group(0))
