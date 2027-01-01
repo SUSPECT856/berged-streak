@@ -242,6 +242,32 @@ class BergerWindow:
         self.logo.configure(fg=shades[phase])
         self.root.after(260, self._animate_capsule)
 
+    def _show_marker(self, x, y):
+        """Briefly draw a click-through-style target ring at the action location."""
+        try:
+            marker = tk.Toplevel(self.root)
+            marker.overrideredirect(True)
+            marker.attributes("-topmost", True)
+            marker.configure(bg="#ff00ff")
+            try:
+                marker.attributes("-transparentcolor", "#ff00ff")
+            except Exception:
+                pass
+            size = 76
+            marker.geometry("%dx%d+%d+%d" % (size, size, max(0, x-size//2), max(0, y-size//2)))
+            canvas = tk.Canvas(marker, width=size, height=size, bg="#ff00ff",
+                               highlightthickness=0, bd=0)
+            canvas.pack(fill="both", expand=True)
+            canvas.create_oval(7, 7, 69, 69, outline="#FF4D6D", width=4)
+            canvas.create_oval(29, 29, 47, 47, outline="#FFFFFF", width=2)
+            canvas.create_line(38, 0, 38, 15, fill="#FFFFFF", width=2)
+            canvas.create_line(38, 61, 38, 76, fill="#FFFFFF", width=2)
+            canvas.create_line(0, 38, 15, 38, fill="#FFFFFF", width=2)
+            canvas.create_line(61, 38, 76, 38, fill="#FFFFFF", width=2)
+            marker.after(1100, marker.destroy)
+        except Exception:
+            pass
+
     def _drag_start(self, event):
         self.drag_origin = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
 
@@ -331,7 +357,10 @@ class BergerWindow:
                     answer = self.brain.click_screen_target(image, target_match.group(1).strip())
                 elif is_desktop_task(message):
                     image = capture_screen()
-                    answer = self.brain.perform_desktop_task(image, message)
+                    answer = self.brain.perform_desktop_task(
+                        image, message,
+                        marker_callback=lambda x, y: self.root.after(0, lambda: self._show_marker(x, y))
+                    )
                 elif any(word in lower for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
                     image = capture_screen()
                     answer = self.brain.analyze_screen(image, message)
