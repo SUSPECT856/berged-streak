@@ -5,6 +5,9 @@ import io
 import re
 import platform
 import unicodedata
+import time
+import webbrowser
+from urllib.parse import quote_plus, urlparse
 
 try:
     import pyautogui
@@ -113,6 +116,100 @@ def execute_visual_action(action: dict) -> str:
         return "Ekran kaydırıldı."
     raise ValueError("Bilinmeyen görsel işlem türü: " + kind)
 
+
+def execute_intent_action(action: dict) -> str:
+    """Execute one normalized desktop action and report only what the OS call confirms."""
+    if not isinstance(action, dict):
+        raise ValueError("Eylem planı geçersiz.")
+    kind = str(action.get("type", "")).lower()
+    if kind in ("open_url", "search_web"):
+        if kind == "search_web":
+            query = str(action.get("query", "")).strip()
+            if not query:
+                raise ValueError("Arama metni boş.")
+            url = "https://www.google.com/search?q=" + quote_plus(query)
+        else:
+            url = str(action.get("url", "")).strip()
+            parsed = urlparse(url)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc:
+                raise ValueError("Güvenli bir web adresi değil.")
+        if not webbrowser.open(url, new=2):
+            raise RuntimeError("Varsayılan tarayıcı adresi açmayı kabul etmedi.")
+        time.sleep(0.8)
+        return "Tarayıcıya açma isteği gönderildi: " + url
+    if not available():
+        raise RuntimeError("Fare/klavye kontrolü için Windows ve PyAutoGUI gerekiyor.")
+    width, height = pyautogui.size()
+    if kind == "move":
+        if "dx" in action or "dy" in action:
+            old_x, old_y = pyautogui.position()
+            x = max(0, min(width - 1, old_x + int(action.get("dx", 0))))
+            y = max(0, min(height - 1, old_y + int(action.get("dy", 0))))
+        else:
+            x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Fare hedefi ekranın dışında.")
+        pyautogui.moveTo(x, y, duration=0.2)
+        actual = pyautogui.position()
+        if abs(actual.x - x) > 2 or abs(actual.y - y) > 2:
+            raise RuntimeError("Fare hedef konuma ulaşmadı; gerçek konum farklı.")
+        return "Fare hareketi doğrulandı: %d, %d." % (actual.x, actual.y)
+    if kind == "click":
+        x, y = int(action["x"]), int(action["y"])
+        if not (0 <= x < width and 0 <= y < height):
+            raise ValueError("Tıklama hedefi ekranın dışında.")
+        pyautogui.click(x, y, clicks=1)
+        return "İşletim sistemine %d, %d noktasında tıklama gönderildi." % (x, y)
+    if kind == "type":
+        value = str(action.get("text", ""))[:1500]
+        if not value:
+            raise ValueError("Yazılacak metin boş.")
+        import pyperclip
+        pyperclip.copy(value)
+        pyautogui.hotkey("ctrl", "v")
+        return "Metin yapıştırma komutu gönderildi."
+    if kind == "press":
+        key = str(action.get("key", "")).lower()
+        allowed = {"enter","tab","esc","backspace","delete","space","up","down","left","right","home","end","pageup","pagedown","volumeup","volumedown","volumemute"}
+        if key not in allowed:
+            raise ValueError("İzin verilmeyen tuş: " + key)
+        pyautogui.press(key)
+        return "Tuş komutu gönderildi: " + key
+    if kind == "volume":
+        direction = str(action.get("direction", "")).lower()
+        if direction not in ("up", "down", "mute"):
+            raise ValueError("Ses yönü anlaşılamadı.")
+        key = {"up": "volumeup", "down": "volumedown", "mute": "volumemute"}[direction]
+        presses = 1 if direction == "mute" else max(1, min(15, int(action.get("steps", 5))))
+        pyautogui.press(key, presses=presses, interval=0.06)
+        return "Windows'a ses %s komutu gönderildi; ses düzeyini doğrudan okuyup doğrulayamıyorum." % ({"up":"yükseltme","down":"alçaltma","mute":"sessize alma"}[direction])
+    if kind == "scroll":
+        amount = max(-10, min(10, int(action.get("amount", 0))))
+        pyautogui.scroll(amount)
+        return "Kaydırma komutu gönderildi."
+    if kind == "open_app":
+        name = str(action.get("name", "")).strip()
+        if not name or len(name) > 80:
+            raise ValueError("Uygulama adı geçersiz.")
+        pyautogui.press("win")
+        time.sleep(0.25)
+        pyautogui.write(name, interval=0.04)
+        pyautogui.press("enter")
+        time.sleep(0.6)
+        return "Windows Başlat aramasına uygulama adı yazıldı ve Enter gönderildi: " + name
+    raise ValueError("Desteklenmeyen bilgisayar işlemi: " + kind)
+
+
+def is_natural_desktop_request(message: str) -> bool:
+    text = _norm(message)
+    cues = (
+        "ses", "fare", "mouse", "imle", "klavye", "yaz", "google",
+        "youtube", "internet", "tarayici", "site", "ara ", "arama",
+        "tikla", "tıkla", "ac ", "aç ", "uygulama", "kaydir",
+        "hareket ettir", "gotur", "tas i", "baslat", "ekran"
+    )
+    return any(cue in text for cue in cues)
+
 def is_control_command(message: str) -> bool:
     text = _norm(message)
     if any(word in text.split() for word in ("ac", "baslat", "calistir", "open", "launch")):
@@ -128,7 +225,7 @@ def is_control_command(message: str) -> bool:
             "ctrl+", "ctrl ", "kopyala", "yapistir", "tumunu sec",
             "geri al", "kaydet", "asagi kaydir", "yukari kaydir",
             "bosluk", "tikla", "sag tikla", "sol tikla", "cift tikla",
-            "geri donusum kutusu", "cop kutusu", "sesini yuk", "sesi yuk", "sesini kis",
+            "geri donusum kutusu", "cop kutusu", "ses", "fare", "mouse", "imle", "google", "youtube", "arama", "hareket ettir", "yaz", "sesini yuk", "sesi yuk", "sesini kis",
             "sesi kis", "sesi kapat", "sessize al", "testi coz",
             "soruyu coz", "sorulari coz", "sayfada", "ekranda"
         ))
