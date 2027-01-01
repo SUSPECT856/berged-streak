@@ -58,8 +58,8 @@ def is_control_command(message: str) -> bool:
     if "ekrandaki" in text and "tikla" in text:
         return True
     return bool(
-        re.search(r"\\d{1,4}\\s*[, ]\\s*\\d{1,4}.*tikla", text)
-        or re.search(r"(?:fareyi|mouse|imleci).*\\d{1,4}.*(?:gotur|tasi)", text)
+        re.search(r"\d{1,4}\s*[, ]\s*\d{1,4}.*tikla", text)
+        or re.search(r"(?:fareyi|mouse|imleci).*\d{1,4}.*(?:gotur|tasi)", text)
         or any(term in text for term in (
             "sunu yaz", "klavyeden yaz", "metni yaz", "yaz:",
             "enter", "tab", "escape", "esc", "alt tab", "alt+tab",
@@ -78,7 +78,7 @@ def execute_command(message: str):
     text = _norm(message)
 
     # Type text only when the user explicitly says "yaz".
-    match = re.search(r"(?:şunu yaz|klavyeden yaz|metni yaz|yaz)\\s*[:：]?\\s+(.+)$", message, re.IGNORECASE)
+    match = re.search(r"(?:şunu yaz|klavyeden yaz|metni yaz|yaz)\s*[:：]?\s+(.+)$", message, re.IGNORECASE)
     if match:
         payload = match.group(1).strip()
         try:
