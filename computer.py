@@ -155,11 +155,11 @@ def _search_in_chrome(message: str):
     if not any(term in normalized for term in ("chrome", "youtube")) or "ara" not in normalized:
         return None
     query = raw
-    query = re.sub(r"^.*?\\b(?:chrome|google chrome|youtube)\\b", "", query, flags=re.IGNORECASE).strip()
-    query = re.sub(r"^[’'\\s]*(?:(?:u|yu|yi|ya|da|de|ta|te)\\b)?[’'\\s]*", "", query, flags=re.IGNORECASE)
-    query = re.sub(r"^(?:yu|yi|ya)?\\s*a[cç]\\s+(?:ve\\s+)?", "", query, flags=re.IGNORECASE)
-    query = re.sub(r"^ve\\s+", "", query, flags=re.IGNORECASE)
-    query = re.sub(r"\\s+(?:diye\\s+)?ara\\s*[.!?]*$", "", query, flags=re.IGNORECASE).strip(" \\t'’")
+    query = re.sub(r"^.*?\b(?:chrome|google chrome|youtube)\b", "", query, flags=re.IGNORECASE).strip()
+    query = re.sub(r"^[’'\s]*(?:(?:u|yu|yi|ya|da|de|ta|te)\b)?[’'\s]*", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"^(?:yu|yi|ya)?\s*a[cç]\s+(?:ve\s+)?", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"^ve\s+", "", query, flags=re.IGNORECASE)
+    query = re.sub(r"\s+(?:diye\s+)?ara\s*[.!?]*$", "", query, flags=re.IGNORECASE).strip(" \t'’")
     if not query:
         return "Ne aramamı istediğini belirtir misin?"
     from urllib.parse import quote_plus
