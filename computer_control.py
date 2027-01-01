@@ -48,9 +48,9 @@ def execute_command(message: str):
     text = _norm(message)
 
     # Type text only when the user explicitly says "yaz".
-    match = re.search(r"(?:sunu yaz|klavyeden yaz|metni yaz|yaz)\\s*[:：]?\\s+(.+)$", text)
+    match = re.search(r"(?:şunu yaz|klavyeden yaz|metni yaz|yaz)\\s*[:：]?\\s+(.+)$", message, re.IGNORECASE)
     if match:
-        payload = message[match.start(1):].strip()
+        payload = match.group(1).strip()
         try:
             import pyperclip
             pyperclip.copy(payload)
