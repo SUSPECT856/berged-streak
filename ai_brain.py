@@ -248,8 +248,6 @@ class AIBrain:
                 if isinstance(action, dict):
                     results.append(execute_visual_action(action))
             history.extend(results)
-            if plan.get("done") is True:
-                return str(plan.get("message") or "İstenen işlemin tamamlandığını ekrandan doğruladım.")[:500]
             time.sleep(0.45)
             from computer_control import capture_screen
             image_bytes = capture_screen()
