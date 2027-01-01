@@ -29,13 +29,26 @@ def available() -> bool:
 
 
 def capture_screen():
-    """Return screenshot PNG bytes. Called only after an explicit user request."""
-    if not available():
-        raise RuntimeError("Ekran yakalama için Windows ve PyAutoGUI gerekiyor.")
-    image = pyautogui.screenshot()
-    output = io.BytesIO()
-    image.save(output, format="PNG")
-    return output.getvalue()
+    """Capture the desktop on Windows 8.1 using GDI first, then PyAutoGUI fallback.
+
+    This deliberately avoids the Windows 10-only Windows.Graphics.Capture API.
+    Called only after an explicit user request.
+    """
+    if platform.system() != "Windows":
+        raise RuntimeError("Ekran yakalama şu anda Windows içindir.")
+    try:
+        from win_compat import capture_gdi_png
+        return capture_gdi_png()
+    except Exception as gdi_error:
+        if pyautogui is None:
+            raise RuntimeError("Windows GDI ekran yakalama başarısız: " + str(gdi_error))
+        try:
+            image = pyautogui.screenshot()
+            output = io.BytesIO()
+            image.save(output, format="PNG")
+            return output.getvalue()
+        except Exception as fallback_error:
+            raise RuntimeError("Ekran yakalanamadı (GDI: %s; yedek: %s)" % (gdi_error, fallback_error))
 
 
 def screen_size():
