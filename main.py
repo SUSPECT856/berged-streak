@@ -1,34 +1,30 @@
-"""Berger AI — terminalden çalışan ilk sürüm."""
+"""Berger AI masaustu uygulamasinin baslangic noktasi."""
+import sys
+from pathlib import Path
+
 from dotenv import load_dotenv
-from ai_brain import AIBrain
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QApplication
+
+from app import BergerWindow
 
 
-def main() -> None:
-    load_dotenv()
-    print("=" * 48)
-    print("BERGER AI | İlk sürüm")
-    print("Çıkmak için: çıkış")
-    print("=" * 48)
-    try:
-        brain = AIBrain()
-    except Exception as exc:
-        print(f"Kurulum hatası: {exc}")
-        return
+def main() -> int:
+    # EXE halinde .env dosyasi, exe'nin bulundugu klasorden okunur.
+    # Gelistirme sirasinda ise bu dosyanin yanindaki .env kullanilir.
+    if getattr(sys, "frozen", False):
+        app_dir = Path(sys.executable).resolve().parent
+    else:
+        app_dir = Path(__file__).resolve().parent
 
-    while True:
-        try:
-            message = input("\nSen: ").strip()
-            if message.lower() in {"çıkış", "exit", "quit"}:
-                print("Berger: Görüşürüz!")
-                break
-            if not message:
-                continue
-            print("\nBerger:", brain.reply(message))
-        except KeyboardInterrupt:
-            print("\nBerger: Görüşürüz!")
-            break
-        except Exception as exc:
-            print(f"\nBir hata oluştu: {exc}")
+    load_dotenv(app_dir / ".env")
+    qt_app = QApplication(sys.argv)
+    qt_app.setApplicationName("Berger AI")
+    qt_app.setFont(QFont("Segoe UI", 10))
+    window = BergerWindow()
+    window.show()
+    return qt_app.exec()
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
