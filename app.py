@@ -128,8 +128,7 @@ class BergerWindow:
             font=("Segoe UI", 8), justify="left", wraplength=155,
         )
         self.control_status.pack(anchor="w")
-        tk.Label(self.sidebar, text="Ekran görüntüsü yalnızca
-sen istediğinde alınır.",
+        tk.Label(self.sidebar, text="Ekran görüntüsü yalnızca\nsen istediğinde alınır.",
                  bg=PANEL, fg="#71839F", font=("Segoe UI", 8),
                  justify="left").pack(side="bottom", anchor="w")
 
@@ -284,7 +283,7 @@ sen istediğinde alınır.",
             try:
                 lower = message.lower()
                 target_match = re.search(
-                    r"ekrandaki\\s+(.+?)\\s+(?:butonuna|dugmesine|düğmesine|simgeye|simgesine|sekmesine|ogesine|öğesine)?\\s*t[ıi]kla",
+                    r"ekrandaki\s+(.+?)\s+(?:butonuna|dugmesine|düğmesine|simgeye|simgesine|sekmesine|ogesine|öğesine)?\s*t[ıi]kla",
                     message, re.IGNORECASE,
                 )
                 if target_match:
