@@ -1,39 +1,19 @@
-# Berger AI
+# Berger AI — Windows masaustu uygulamasi
 
-Türkçe konuşan kişisel yapay zekâ asistanı. İlk sürüm sohbet eder ve izin verilen masaüstü uygulamalarını / web sitelerini açar.
+Berger AI, Dynamic Island esintili acilir bir masaustu kapsulu ve sohbet paneli sunar. Gemini ile Turkce sohbet eder ve ilk surumde izin verilen uygulama/site acma islemlerini yapar.
 
-## İlk sürümde yapabildikleri
-- Türkçe sohbet eder ve konuşma bağlamını korur.
-- "Chrome'u aç", "Not Defteri'ni aç", "Hesap makinesini aç" gibi komutlarla uygulama açar.
-- "YouTube'u aç", "Google'ı aç" gibi komutlarla web sitelerini varsayılan tarayıcıda açar.
-- Yalnızca izin listesindeki masaüstü uygulamalarını başlatır; rastgele terminal komutu çalıştırmaz.
+## EXE olarak indirme
+GitHub deposundaki **Actions** bolumunden "Build Berger AI for Windows" calismasinin tamamlanmasini bekleyin. Basarili calisma icindeki **BergerAI-Windows** artifact ZIP dosyasini indirin ve bir klasore cikarin.
 
-İzinli uygulamalar: Chrome, Edge, Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini ve Görev Yöneticisi.
+## Ilk kullanim
+1. Cikardiginiz klasorde `BERGER_KURULUM.bat` dosyasini calistirin.
+2. Acilan `.env` dosyasina kendi Gemini API anahtarinizi yazip kaydedin.
+3. `BERGER_BASLAT.bat` dosyasina cift tiklayin.
 
-## Kurulum (Windows)
-1. Python 3.10 veya üzerini kur.
-2. Depoyu bilgisayarına indir veya klonla.
-3. Proje klasöründe PowerShell aç:
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
-4. `.env.example` dosyasını `.env` olarak kopyala.
-5. `.env` dosyasına kendi OpenAI API anahtarını yaz:
-   ```env
-   OPENAI_API_KEY=buraya_kendi_anahtarin
-   OPENAI_MODEL=gpt-4.1-mini
-   ```
-6. Başlat:
-   ```powershell
-   python main.py
-   ```
+API anahtari EXE dosyasina gomulmez. `.env` dosyasinda yerel olarak saklanir; bu dosyayi kimseyle paylasmayin.
 
-## Güvenlik
-- API anahtarını veya parolalarını GitHub'a yükleme. `.env` dosyası .gitignore içindedir.
-- İlk sürüm dosya silmez/değiştirmez, mesaj göndermez ve sosyal medyada paylaşım yapmaz.
-- Yalnızca uygulama/site açma araçları modele sunulmuştur.
+## Gelistirme
+Python 3.13, `pip install -r requirements.txt` ve `python main.py` ile calistirilabilir.
 
-## Sonraki aşamalar
-Önce bu temel sürümü çalıştırıp test edeceğiz. Daha sonra kullanıcı onaylı dosya işlemleri, video düzenleme ve içerik üretme özelliklerini ekleyeceğiz.
+## Ilk surum sinirlari
+Chrome, Edge, Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini ve Gorev Yoneticisi acilabilir. Rastgele terminal komutu calistirma, dosya silme, satin alma veya sosyal medyada paylasim yapma ozelligi yoktur.
