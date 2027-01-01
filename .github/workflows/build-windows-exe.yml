@@ -45,7 +45,9 @@ jobs:
           --collect-all google.genai
           --collect-all pyautogui
           --collect-all pywinauto
+          --collect-all comtypes
           --hidden-import win_automation
+          --hidden-import comtypes
           --hidden-import pyperclip
           --hidden-import pyscreeze
           --hidden-import pygetwindow
