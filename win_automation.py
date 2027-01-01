@@ -51,7 +51,7 @@ def describe_accessibility_tree(limit: int = 90) -> str:
             for element in elements:
                 try:
                     info = element.element_info
-                    name = (info.name or "").replace("\\n", " ").strip()
+                    name = (info.name or "").replace("\n", " ").strip()
                     control_type = info.control_type or "Unknown"
                     automation_id = info.automation_id or ""
                     rect = element.rectangle()
@@ -64,8 +64,8 @@ def describe_accessibility_tree(limit: int = 90) -> str:
                 except Exception:
                     continue
                 if len(lines) >= limit + 1:
-                    return "\\n".join(lines)
-        return "\\n".join(lines[:limit + 1])
+                    return "\n".join(lines)
+        return "\n".join(lines[:limit + 1])
     except Exception:
         return ""
 
