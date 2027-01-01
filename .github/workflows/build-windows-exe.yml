@@ -32,7 +32,7 @@ jobs:
           python -m pip install -r requirements.txt "pyinstaller==6.11.1"
 
       - name: Check Python source
-        run: python -m compileall -q main.py app.py ai_brain.py computer.py computer_control.py win_compat.py
+        run: python -m compileall -q main.py app.py ai_brain.py computer.py computer_control.py win_compat.py win_automation.py
 
       - name: Build standalone Windows EXE
         run: >
@@ -44,6 +44,8 @@ jobs:
           --name BergerAI
           --collect-all google.genai
           --collect-all pyautogui
+          --collect-all pywinauto
+          --hidden-import win_automation
           --hidden-import pyperclip
           --hidden-import pyscreeze
           --hidden-import pygetwindow
