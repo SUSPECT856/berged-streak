@@ -112,8 +112,11 @@ def execute_visual_action(action: dict) -> str:
         x, y = int(action["x"]), int(action["y"])
         if not (0 <= x < width and 0 <= y < height):
             raise ValueError("Model ekran dışı koordinat verdi; fare hareketi iptal edildi.")
-        pyautogui.moveTo(x, y, duration=0.15)
-        return "Fare taşındı."
+        pyautogui.moveTo(x, y, duration=0.12)
+        actual = pyautogui.position()
+        if abs(actual.x - x) > 2 or abs(actual.y - y) > 2:
+            raise RuntimeError("Fare hedef konuma ulaşmadı.")
+        return "Fare hedefe taşındı ve konum doğrulandı: %d,%d." % (actual.x, actual.y)
     if kind == "type":
         value = str(action.get("text", ""))[:1200]
         if not value:
