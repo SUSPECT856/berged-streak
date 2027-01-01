@@ -43,6 +43,8 @@ def screen_size():
 
 def is_control_command(message: str) -> bool:
     text = _norm(message)
+    if any(word in text.split() for word in ("ac", "baslat", "calistir", "open", "launch")):
+        return True
     return bool(
         re.search(r"\\d{1,4}\\s*[, ]\\s*\\d{1,4}.*tikla", text)
         or re.search(r"(?:fareyi|mouse|imleci).*\\d{1,4}.*(?:gotur|tasi)", text)
