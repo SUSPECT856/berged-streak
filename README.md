@@ -6,7 +6,8 @@ Berger, Windows 8.1 ile uyumlu olacak şekilde Python/Tkinter tabanında hazırl
 - Dynamic Island esintili açılır masaüstü kapsülü ve yenilenmiş sohbet arayüzü.
 - Türkçe sohbet; kısa görevlerde hızlı model, daha zor görevlerde daha güçlü model seçimi ve yoğunlukta yedek model denemesi.
 - Not Defteri, Hesap Makinesi, Paint, Dosya Gezgini, Görev Yöneticisi, Chrome, Edge ve izinli web sitelerini açma.
-- Fareyi koordinata taşıma, koordinata tıklama, çift tıklama, kaydırma ve klavyede yaygın tuş/kısayolları kullanma.
+- Fareyi koordinata taşıma, sol/sağ/çift tıklama, kaydırma ve klavyede yaygın tuş/kısayolları kullanma.
+- Ekran görüntüsünde kullanıcının tarif ettiği görünür düğme veya simgeyi bulup tıklama.
 - Kullanıcının açık isteğiyle masaüstü ekran görüntüsü alma ve Gemini ile görsel analiz.
 - Türkçe metin yazma desteği.
 
@@ -22,6 +23,7 @@ API anahtarı EXE'ye gömülmez; yalnızca aynı klasördeki yerel `.env` dosyas
 - `Not Defteri'ni aç`
 - `Google'ı aç`
 - `500,300 noktasına tıkla`
+- `Ekrandaki Ayarlar simgesine tıkla`
 - `Fareyi 500 300 konumuna taşı`
 - `Şunu yaz: Merhaba, nasılsın?`
 - `Ctrl+C`, `Ctrl+V`, `Alt+Tab`, `Enter`
