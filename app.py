@@ -129,9 +129,13 @@ class BergerWindow:
         self.entry = tk.Entry(composer, bg=SURFACE_2, fg=TEXT, insertbackground=TEXT,
                               relief="flat", font=self.f_body)
         self.entry.pack(side="left", fill="x", expand=True, padx=8, ipady=8)
+        self.entry.configure(takefocus=True, state="normal", cursor="xterm")
         self.placeholder = "Berger'a mesaj yaz..."
         self.entry.insert(0, self.placeholder)
         self.entry.bind("<FocusIn>", self._clear_placeholder)
+        # Windows 8.1 + borderless Tk windows can lose keyboard focus after
+        # changing geometry. Refocus on mouse release without blocking the click.
+        self.entry.bind("<ButtonRelease-1>", self._focus_input)
         self.entry.bind("<Return>", lambda _e: self.send_from_entry())
         self.send_btn = tk.Button(composer, text="➤", command=self.send_from_entry,
                                   bg="#526FCB", fg="white", activebackground=BLUE,
@@ -162,6 +166,17 @@ class BergerWindow:
         if self.entry.get() == self.placeholder:
             self.entry.delete(0, "end")
 
+    def _focus_input(self, _event=None):
+        if not self.expanded:
+            return
+        try:
+            self.root.lift()
+            self.root.focus_force()
+            self.entry.configure(state="normal")
+            self.entry.focus_force()
+        except tk.TclError:
+            pass
+
     def _drag_start(self, event):
         self.drag_origin = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
 
@@ -179,7 +194,9 @@ class BergerWindow:
         y = max(0, (self.root.winfo_screenheight()-height)//2)
         self.root.geometry("%dx%d+%d+%d" % (width, height, x, y))
         self.panel.pack(fill="both", expand=True)
-        self.root.after(180, self.entry.focus_set)
+        self.root.update_idletasks()
+        self.root.after(80, self._focus_input)
+        self.root.after(300, self._focus_input)
 
     def collapse(self):
         self.expanded = False
