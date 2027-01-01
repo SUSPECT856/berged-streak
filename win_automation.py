@@ -11,34 +11,60 @@ def _norm(value):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", value).split())
 
 
-def _active_window():
+def _target_windows():
     from pywinauto import Desktop
-    return Desktop(backend="uia").get_active()
+    desktop = Desktop(backend="uia")
+    result = []
+    try:
+        active = desktop.get_active()
+        if active is not None and "berger" not in (active.window_text() or "").casefold():
+            result.append(active)
+    except Exception:
+        pass
+    try:
+        for window in desktop.windows():
+            try:
+                title = (window.window_text() or "").casefold()
+                if "berger" in title:
+                    continue
+                if not any(getattr(item, "handle", None) == getattr(window, "handle", None) for item in result):
+                    result.append(window)
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return result[:12]
 
 
 def describe_accessibility_tree(limit: int = 90) -> str:
     if platform.system() != "Windows":
         return ""
     try:
-        window = _active_window()
-        if window is None:
-            return ""
-        lines = ["FOREGROUND WINDOW: " + str(window.window_text())[:180]]
-        for element in window.descendants()[:max(1, min(int(limit), 150))]:
+        lines = []
+        for window in _target_windows():
             try:
-                info = element.element_info
-                name = (info.name or "").replace("\\n", " ").strip()
-                control_type = info.control_type or "Unknown"
-                automation_id = info.automation_id or ""
-                rect = element.rectangle()
-                if rect.right <= rect.left or rect.bottom <= rect.top:
-                    continue
-                if name or automation_id:
-                    lines.append("%s | name=%r | automation_id=%r | rect=(%d,%d,%d,%d)" %
-                        (control_type, name[:120], automation_id[:80],
-                         rect.left, rect.top, rect.right, rect.bottom))
+                title = str(window.window_text())[:180]
+                lines.append("WINDOW: " + title)
+                elements = window.descendants()[:max(1, min(int(limit), 150))]
             except Exception:
                 continue
+            for element in elements:
+                try:
+                    info = element.element_info
+                    name = (info.name or "").replace("\\n", " ").strip()
+                    control_type = info.control_type or "Unknown"
+                    automation_id = info.automation_id or ""
+                    rect = element.rectangle()
+                    if rect.right <= rect.left or rect.bottom <= rect.top:
+                        continue
+                    if name or automation_id:
+                        lines.append("%s | name=%r | automation_id=%r | rect=(%d,%d,%d,%d)" %
+                            (control_type, name[:120], automation_id[:80],
+                             rect.left, rect.top, rect.right, rect.bottom))
+                except Exception:
+                    continue
+                if len(lines) >= limit + 1:
+                    return "\\n".join(lines)
         return "\\n".join(lines[:limit + 1])
     except Exception:
         return ""
@@ -50,11 +76,15 @@ def find_target_rect(target: str):
         return None
     wanted = _norm(target)
     try:
-        window = _active_window()
-        if window is None:
-            return None
         candidates = []
-        for index, element in enumerate(window.descendants()):
+        index = 0
+        for window in _target_windows():
+          try:
+            elements = window.descendants()
+          except Exception:
+            continue
+          for element in elements:
+            index += 1
             try:
                 info = element.element_info
                 name = _norm(info.name or "")
@@ -94,9 +124,9 @@ def find_named_element(name: str):
     if platform.system() != "Windows" or not name:
         return None
     try:
-        window = _active_window()
         wanted = _norm(name)
-        for element in window.descendants():
+        for window in _target_windows():
+          for element in window.descendants():
             try:
                 candidate = _norm(element.element_info.name or "")
                 if candidate == wanted or (wanted and wanted in candidate):
