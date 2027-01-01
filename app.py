@@ -264,6 +264,10 @@ sen istediğinde alınır.",
         message = message.strip()
         if not message or self.busy:
             return
+        if any(word in message.lower() for word in ("ekranimi incele", "ekranımı incele", "ekranimi gor", "ekranımı gör", "ekrana bak")):
+            self.analyze_screen(message)
+            self.entry.delete(0, "end")
+            return
         self.entry.delete(0, "end")
         self._append("SEN", message)
         if not self.brain:
@@ -285,7 +289,7 @@ sen istediğinde alınır.",
                 self.results.put(("", "", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
-    def analyze_screen(self):
+    def analyze_screen(self, question="Ekranımda ne olduğunu açık ve kısa şekilde anlat."):
         if self.busy:
             return
         if not self.brain:
@@ -294,7 +298,7 @@ sen istediğinde alınır.",
         if not computer_available():
             self._append("BERGER", "Ekran yakalama bu bilgisayarda kullanılamıyor. Gerekli modül kurulu değil.")
             return
-        self._append("SEN", "Ekranımı incele.")
+        self._append("SEN", question)
         self._set_busy(True)
         self.model_label.configure(text="EKRAN GÖRÜNTÜSÜ ANALİZ EDİLİYOR")
         # Hide Berger before capture so the screenshot shows the desktop behind it.
@@ -303,7 +307,7 @@ sen istediğinde alınır.",
         def worker():
             try:
                 image = capture_screen()
-                answer = self.brain.analyze_screen(image)
+                answer = self.brain.analyze_screen(image, question)
                 self.results.put((answer, self.brain.last_model, None))
             except Exception as exc:
                 self.results.put(("", "", str(exc)))
