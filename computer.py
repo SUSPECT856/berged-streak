@@ -83,9 +83,15 @@ def open_allowed_app(app_name: str) -> str:
     return app_name + " başlatıldı."
 
 
+def _is_recycle_bin_mentioned(text: str) -> bool:
+    return "geri donusum kutusu" in text or "cop kutusu" in text
+
+
 def is_empty_recycle_bin_command(message: str) -> bool:
     text = _norm(message)
-    return "geri donusum kutusu" in text and any(x in text for x in ("bosalt", "temizle", "sil"))
+    return _is_recycle_bin_mentioned(text) and any(
+        x in text for x in ("bosalt", "temizle", "sil")
+    )
 
 
 def empty_recycle_bin() -> str:
@@ -101,7 +107,7 @@ def empty_recycle_bin() -> str:
 def try_handle_local_command(message: str):
     """Açma komutlarını LLM'ye göndermeden, hızlı ve deterministik çalıştır."""
     text = _norm(message)
-    if "geri donusum kutusu" in text and any(x in text for x in ("ac", "goster", "goruntule")):
+    if _is_recycle_bin_mentioned(text) and any(x in text for x in ("ac", "goster", "goruntule")):
         if platform.system() != "Windows":
             return "Geri Dönüşüm Kutusu yalnızca Windows'ta açılabilir."
         try:
