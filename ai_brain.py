@@ -31,7 +31,7 @@ class AIBrain:
         api_key = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
         if not api_key or api_key == "BURAYA_API_ANAHTARINI_YAPISTIR":
             raise RuntimeError("Gemini API anahtarı bulunamadı. Berger klasöründeki .env dosyasını doldur.")
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=25000))
         self.default_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
         self.history = []
         self._lock = Lock()
@@ -206,7 +206,7 @@ class AIBrain:
             self.history = self.history[-12:]
             return answer
 
-    def perform_desktop_task(self, image_bytes: bytes, task: str, marker_callback=None) -> str:
+    def perform_desktop_task(self, image_bytes: bytes, task: str, marker_callback=None, progress_callback=None) -> str:
         """Fast visual/UIA loop: one fresh observation per action, with a hard step limit."""
         if not image_bytes or not task.strip():
             raise ValueError("Ekran görüntüsü veya görev eksik.")
@@ -234,8 +234,13 @@ class AIBrain:
                         pass
                 return "“%s” öğesini buldum; fareyi üzerine götürdüm. %s" % (target, result)
         history = []
-        max_steps = 8
+        max_steps = 6
         for step in range(max_steps):
+            if progress_callback:
+                try:
+                    progress_callback("Ekranı inceliyorum (%d/%d)" % (step + 1, max_steps))
+                except Exception:
+                    pass
             try:
                 from win_automation import describe_accessibility_tree
                 accessibility = describe_accessibility_tree(limit=65)
@@ -295,6 +300,11 @@ class AIBrain:
                 return "Geçerli bir fare/klavye eylemi oluşturulamadı."
             result = execute_visual_action(action)
             history.append({"action": action, "result": result})
+            if progress_callback:
+                try:
+                    progress_callback(result[:55])
+                except Exception:
+                    pass
             if action.get("type") in ("move", "click", "double_click", "right_click") and marker_callback:
                 try:
                     marker_callback(int(action.get("x", 0)), int(action.get("y", 0)))
