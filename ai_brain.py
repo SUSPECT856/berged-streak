@@ -223,7 +223,10 @@ class AIBrain:
                 + "{\"type\":\"click\",\"x\":120,\"y\":240},"
                 + "{\"type\":\"type\",\"text\":\"...\"},"
                 + "{\"type\":\"press\",\"key\":\"enter\"},"
-                + "{\"type\":\"scroll\",\"amount\":-4}]} . "
+                + "{\\\"type\\\":\\\"scroll\\\",\\\"amount\\\":-4}, "
+                + "{\\\"type\\\":\\\"close_window\\\"}, "
+                + "{\\\"type\\\":\\\"browser_back\\\"}, "
+                + "{\\\"type\\\":\\\"hotkey\\\",\\\"keys\\\":[\\\"alt\\\",\\\"f4\\\"]}]} . "
                 + "Coordinates are screenshot pixels. If unclear, return no actions and explain. "
                 + "Do not claim success until the screenshot verifies it. Previous actions: "
                 + json.dumps(history, ensure_ascii=False)
