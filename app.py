@@ -1,280 +1,220 @@
-"""Berger AI - Dynamic Island esintili Windows masaustu arayuzu."""
+"""Berger AI - Windows 8.1 uyumlu Dynamic Island esintili arayuz (Tkinter)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QThreadPool, QRunnable, QObject, Signal, QPropertyAnimation, QEasingCurve
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (
-    QApplication, QWidget, QFrame, QLabel, QPushButton, QLineEdit,
-    QVBoxLayout, QHBoxLayout, QScrollArea, QGraphicsDropShadowEffect
-)
+import queue
+import threading
+import tkinter as tk
+from tkinter import font as tkfont
 
 from ai_brain import AIBrain
 
 
-class ReplySignals(QObject):
-    finished = Signal(str)
+BG = "#090f1b"
+PANEL = "#101a2b"
+CARD = "#17253b"
+BORDER = "#2c4160"
+TEXT = "#eef4ff"
+MUTED = "#9aacc8"
+ACCENT = "#7b9cff"
+GREEN = "#83e0ba"
 
 
-class ReplyWorker(QRunnable):
-    def __init__(self, brain: AIBrain, message: str):
-        super().__init__()
-        self.brain = brain
-        self.message = message
-        self.signals = ReplySignals()
-
-    def run(self):
-        try:
-            answer = self.brain.reply(self.message)
-        except Exception as exc:
-            answer = f"Baglanti hatasi: {exc}"
-        self.signals.finished.emit(answer)
-
-
-class PillButton(QPushButton):
-    def __init__(self, parent=None):
-        super().__init__("✦  BERGER     KİŞİSEL YAPAY ZEKÂ     ● HAZIR", parent)
-        self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(330, 66)
-        self.setStyleSheet("""
-            QPushButton {
-                color: #edf4ff; text-align: left; padding-left: 22px;
-                font-size: 11px; font-weight: 800; letter-spacing: 1px;
-                border: 1px solid #344867; border-radius: 30px;
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-                    stop:0 #111c30, stop:0.55 #101729, stop:1 #24203c);
-            }
-            QPushButton:hover { border: 1px solid #7b9de0; }
-        """)
-
-
-class BergerWindow(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setWindowTitle("Berger AI")
-        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.pool = QThreadPool.globalInstance()
-        self.brain = None
-        self.brain_error = ""
-        self.busy = False
+class BergerWindow:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("Berger AI")
+        self.root.configure(bg=BG)
+        self.root.overrideredirect(True)
+        self.root.attributes("-topmost", True)
+        self.root.geometry("360x76")
         self.expanded = False
-        self.animation = None
-        self._build_ui()
+        self.busy = False
+        self.drag_origin = None
+        self.results: queue.Queue[str] = queue.Queue()
+        self.brain = None
+        self._fonts()
+        self._build_capsule()
         self._load_brain()
-        self._place_small()
+        self._position_capsule()
+        self.root.after(120, self._poll_results)
 
-    def _build_ui(self):
-        root = QVBoxLayout(self)
-        root.setContentsMargins(9, 9, 9, 9)
-        root.setSpacing(0)
+    def _fonts(self):
+        self.font_brand = tkfont.Font(family="Segoe UI", size=10, weight="bold")
+        self.font_body = tkfont.Font(family="Segoe UI", size=10)
+        self.font_small = tkfont.Font(family="Segoe UI", size=8, weight="bold")
+        self.font_title = tkfont.Font(family="Segoe UI", size=16, weight="bold")
 
-        self.shell = QFrame()
-        self.shell.setObjectName("shell")
-        self.shell.setStyleSheet("""
-            QFrame#shell {
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-                    stop:0 #0b1423, stop:0.52 #10192b, stop:1 #1d1a32);
-                border: 1px solid #2a3b59; border-radius: 27px;
-            }
-            QLabel { background: transparent; }
-        """)
-        shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(42)
-        shadow.setOffset(0, 8)
-        shadow.setColor(QColor(55, 105, 195, 115))
-        self.shell.setGraphicsEffect(shadow)
-        root.addWidget(self.shell)
+    def _build_capsule(self):
+        self.outer = tk.Frame(self.root, bg=BORDER, padx=1, pady=1)
+        self.outer.pack(fill="both", expand=True)
+        self.surface = tk.Frame(self.outer, bg=PANEL)
+        self.surface.pack(fill="both", expand=True)
+        self.pill = tk.Frame(self.surface, bg="#121e31", padx=18, pady=13)
+        self.pill.pack(fill="both", expand=True)
+        self.pill.bind("<Button-1>", lambda _e: self.expand())
+        self.pill.bind("<B1-Motion>", self._drag)
+        self.pill.bind("<ButtonPress-1>", self._drag_start)
+        self.brand = tk.Label(self.pill, text="✦  BERGER", bg="#121e31", fg=TEXT, font=self.font_brand)
+        self.brand.pack(side="left")
+        self.brand.bind("<Button-1>", lambda _e: self.expand())
+        self.brand.bind("<B1-Motion>", self._drag)
+        self.state = tk.Label(self.pill, text="● HAZIR", bg="#121e31", fg=GREEN, font=self.font_small)
+        self.state.pack(side="right")
+        self.state.bind("<Button-1>", lambda _e: self.expand())
 
-        self.shell_layout = QVBoxLayout(self.shell)
-        self.shell_layout.setContentsMargins(8, 8, 8, 8)
-        self.shell_layout.setSpacing(8)
+        self.panel = tk.Frame(self.surface, bg=PANEL, padx=18, pady=14)
+        head = tk.Frame(self.panel, bg=PANEL)
+        head.pack(fill="x")
+        tk.Label(head, text="✦  BERGER", bg=PANEL, fg=TEXT, font=self.font_brand).pack(side="left")
+        tk.Button(head, text="—", command=self.collapse, bg=CARD, fg=TEXT,
+                  activebackground=BORDER, activeforeground=TEXT, relief="flat",
+                  bd=0, width=3, cursor="hand2").pack(side="right", padx=(5, 0))
+        tk.Button(head, text="×", command=self.root.destroy, bg=CARD, fg=TEXT,
+                  activebackground="#633b4b", activeforeground=TEXT, relief="flat",
+                  bd=0, width=3, cursor="hand2").pack(side="right")
 
-        self.pill = PillButton()
-        self.pill.clicked.connect(self.expand)
-        self.shell_layout.addWidget(self.pill, alignment=Qt.AlignCenter)
+        hero = tk.Frame(self.panel, bg=CARD, padx=14, pady=13,
+                        highlightthickness=1, highlightbackground=BORDER)
+        hero.pack(fill="x", pady=(14, 10))
+        tk.Label(hero, text="Merhaba. Ben Berger.", bg=CARD, fg=TEXT,
+                 font=self.font_title).pack(anchor="w")
+        tk.Label(hero, text="Sohbet et veya bilgisayarinda bir sey acmamı iste.",
+                 bg=CARD, fg=MUTED, font=self.font_body, wraplength=470,
+                 justify="left").pack(anchor="w", pady=(5, 0))
 
-        self.panel = QFrame()
-        self.panel.setStyleSheet("QFrame{background:transparent;border:none;}")
-        panel_layout = QVBoxLayout(self.panel)
-        panel_layout.setContentsMargins(13, 5, 13, 12)
-        panel_layout.setSpacing(11)
+        history_wrap = tk.Frame(self.panel, bg=PANEL)
+        history_wrap.pack(fill="both", expand=True)
+        self.history = tk.Text(history_wrap, bg="#0d1625", fg=TEXT, insertbackground=TEXT,
+                               relief="flat", wrap="word", padx=12, pady=10,
+                               font=self.font_body, state="disabled",
+                               highlightthickness=1, highlightbackground=BORDER)
+        scroll = tk.Scrollbar(history_wrap, command=self.history.yview)
+        self.history.configure(yscrollcommand=scroll.set)
+        self.history.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+        self.history.tag_configure("user", foreground="#a9c6ff", spacing1=8, spacing3=3)
+        self.history.tag_configure("berger", foreground="#eaf1ff", spacing1=8, spacing3=8)
+        self._append("BERGER", "Merhaba! Ben Berger. Sana nasil yardimci olabilirim?", "berger")
 
-        header = QHBoxLayout()
-        brand = QLabel("✦  BERGER")
-        brand.setStyleSheet("color:#f3f6ff;font-size:15px;font-weight:900;letter-spacing:2px;")
-        self.status = QLabel("● HAZIR")
-        self.status.setStyleSheet("color:#8de4c0;font-size:9px;font-weight:800;")
-        minimize = QPushButton("–")
-        minimize.setFixedSize(30, 30)
-        minimize.clicked.connect(self.collapse)
-        minimize.setStyleSheet("QPushButton{color:#dce7fa;background:#202d43;border:0;border-radius:10px;font-size:19px;} QPushButton:hover{background:#344967;}")
-        close = QPushButton("×")
-        close.setFixedSize(30, 30)
-        close.clicked.connect(self.close)
-        close.setStyleSheet("QPushButton{color:#dce7fa;background:#202d43;border:0;border-radius:10px;font-size:19px;} QPushButton:hover{background:#623a4a;}")
-        header.addWidget(brand)
-        header.addStretch(1)
-        header.addWidget(self.status)
-        header.addWidget(minimize)
-        header.addWidget(close)
-        panel_layout.addLayout(header)
+        quick = tk.Frame(self.panel, bg=PANEL)
+        quick.pack(fill="x", pady=9)
+        for caption, prompt in (("Google", "Google'ı aç"), ("YouTube", "YouTube'u aç"), ("Not Defteri", "Not Defteri'ni aç")):
+            tk.Button(quick, text=caption, command=lambda p=prompt: self.send(p),
+                      bg=CARD, fg=MUTED, activebackground=BORDER,
+                      activeforeground=TEXT, relief="flat", bd=0,
+                      padx=9, pady=6, cursor="hand2", font=self.font_small).pack(side="left", padx=(0, 6))
 
-        hero = QFrame()
-        hero.setStyleSheet("QFrame{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #1b2c49,stop:1 #25213f);border:1px solid #354b70;border-radius:18px;}")
-        hero_layout = QVBoxLayout(hero)
-        hero_layout.setContentsMargins(16, 13, 16, 13)
-        hello = QLabel("Merhaba. Ben Berger.")
-        hello.setStyleSheet("color:#f4f7ff;font-size:17px;font-weight:800;")
-        desc = QLabel("Sana nasil yardim edebilirim? Sohbet edebilir veya bilgisayarinda bir uygulama acmamı isteyebilirsin.")
-        desc.setWordWrap(True)
-        desc.setStyleSheet("color:#adbed9;font-size:11px;")
-        hero_layout.addWidget(hello)
-        hero_layout.addWidget(desc)
-        panel_layout.addWidget(hero)
-
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea{background:transparent;} QScrollBar:vertical{background:#111a2a;width:6px;border-radius:3px;margin:2px;} QScrollBar::handle:vertical{background:#405575;min-height:24px;border-radius:3px;}")
-        self.messages = QWidget()
-        self.messages.setStyleSheet("background:transparent;")
-        self.messages_layout = QVBoxLayout(self.messages)
-        self.messages_layout.setContentsMargins(2, 4, 8, 4)
-        self.messages_layout.setSpacing(10)
-        self.messages_layout.addStretch(1)
-        self.scroll.setWidget(self.messages)
-        panel_layout.addWidget(self.scroll, 1)
-
-        quick = QHBoxLayout()
-        for label, prompt in [("Google'ı aç", "Google'ı aç"), ("YouTube'u aç", "YouTube'u aç"), ("Not Defteri", "Not Defteri'ni aç")]:
-            button = QPushButton(label)
-            button.setCursor(Qt.PointingHandCursor)
-            button.setStyleSheet("QPushButton{color:#bdd0ed;background:#17253c;border:1px solid #304565;border-radius:11px;padding:8px 11px;font-size:10px;font-weight:700;} QPushButton:hover{background:#253b5e;}")
-            button.clicked.connect(lambda checked=False, value=prompt: self._send(value))
-            quick.addWidget(button)
-        quick.addStretch(1)
-        panel_layout.addLayout(quick)
-
-        composer = QFrame()
-        composer.setStyleSheet("QFrame{background:#111c2d;border:1px solid #30435f;border-radius:16px;}")
-        composer_layout = QHBoxLayout(composer)
-        composer_layout.setContentsMargins(12, 7, 8, 7)
-        self.entry = QLineEdit()
-        self.entry.setPlaceholderText("Berger'a bir mesaj yaz...")
-        self.entry.returnPressed.connect(self._send_from_entry)
-        self.entry.setStyleSheet("QLineEdit{color:#f2f6ff;background:transparent;border:0;font-size:12px;padding:8px;} QLineEdit:focus{border:0;}")
-        self.send_button = QPushButton("↑")
-        self.send_button.setFixedSize(39, 39)
-        self.send_button.clicked.connect(self._send_from_entry)
-        self.send_button.setStyleSheet("QPushButton{color:white;background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #55cbff,stop:1 #8184ff);border:0;border-radius:12px;font-size:21px;font-weight:800;} QPushButton:disabled{background:#39475d;color:#8795ac;}")
-        composer_layout.addWidget(self.entry, 1)
-        composer_layout.addWidget(self.send_button)
-        panel_layout.addWidget(composer)
-
-        foot = QLabel("ENTER GÖNDERİR  ·  BERGER AI")
-        foot.setAlignment(Qt.AlignCenter)
-        foot.setStyleSheet("color:#637590;font-size:8px;font-weight:800;letter-spacing:1px;")
-        panel_layout.addWidget(foot)
-        self.shell_layout.addWidget(self.panel)
-        self.panel.hide()
+        compose = tk.Frame(self.panel, bg="#0d1625", padx=8, pady=7,
+                           highlightthickness=1, highlightbackground=BORDER)
+        compose.pack(fill="x")
+        self.entry = tk.Entry(compose, bg="#0d1625", fg=TEXT, insertbackground=TEXT,
+                              relief="flat", font=self.font_body)
+        self.entry.pack(side="left", fill="x", expand=True, padx=6, ipady=7)
+        self.entry.insert(0, "Berger'a bir mesaj yaz...")
+        self.entry.bind("<FocusIn>", self._clear_placeholder)
+        self.entry.bind("<Return>", lambda _e: self.send_from_entry())
+        self.send_btn = tk.Button(compose, text="➤", command=self.send_from_entry,
+                                  bg="#526fca", fg="white", activebackground="#718cf0",
+                                  relief="flat", bd=0, padx=12, pady=7, cursor="hand2")
+        self.send_btn.pack(side="right")
+        tk.Label(self.panel, text="ENTER GÖNDERİR  ·  BERGER AI",
+                 bg=PANEL, fg="#647895", font=self.font_small).pack(pady=(9, 0))
 
     def _load_brain(self):
         try:
             self.brain = AIBrain()
-            self.status.setText("● GEMINI HAZIR")
+            self.state.configure(text="● GEMINI HAZIR", fg=GREEN)
         except Exception as exc:
             self.brain_error = str(exc)
-            self.status.setText("● API ANAHTARI GEREKLİ")
-            self.status.setStyleSheet("color:#ffc17b;font-size:9px;font-weight:800;")
-        self._add_message("Merhaba! Ben Berger. Bir sey sorabilir veya izin verilen bir uygulamayi acmamı isteyebilirsin.", False)
+            self.state.configure(text="● API ANAHTARI GEREKLİ", fg="#ffc17b")
 
-    def _add_message(self, text, is_user):
-        bubble = QFrame()
-        bubble.setStyleSheet(
-            "QFrame{background:#233c61;border:1px solid #3a5b88;border-radius:15px;}" if is_user
-            else "QFrame{background:#151f31;border:1px solid #2a3a55;border-radius:15px;}"
-        )
-        layout = QVBoxLayout(bubble)
-        layout.setContentsMargins(13, 9, 13, 9)
-        meta = QLabel("SEN" if is_user else "BERGER")
-        meta.setStyleSheet("color:#9fc4ff;font-size:8px;font-weight:900;letter-spacing:1px;")
-        body = QLabel(text)
-        body.setWordWrap(True)
-        body.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        body.setStyleSheet("color:#eff4ff;font-size:12px;")
-        layout.addWidget(meta)
-        layout.addWidget(body)
-        line = QHBoxLayout()
-        if is_user:
-            line.addStretch(1)
-            line.addWidget(bubble)
-        else:
-            line.addWidget(bubble)
-            line.addStretch(1)
-        self.messages_layout.insertLayout(max(0, self.messages_layout.count()-1), line)
-        self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum())
-
-    def _send_from_entry(self):
-        self._send(self.entry.text())
-
-    def _send(self, message):
-        message = message.strip()
-        if not message or self.busy:
-            return
-        self.entry.clear()
-        self._add_message(message, True)
-        if not self.brain:
-            self._add_message("Gemini baglantisi hazir degil. .env dosyasindaki GEMINI_API_KEY degerini kontrol et. " + self.brain_error, False)
-            return
-        self.busy = True
-        self.send_button.setEnabled(False)
-        self.status.setText("● DÜŞÜNÜYOR")
-        worker = ReplyWorker(self.brain, message)
-        worker.signals.finished.connect(self._on_reply)
-        self.pool.start(worker)
-
-    def _on_reply(self, answer):
-        self.busy = False
-        self.send_button.setEnabled(True)
-        self.status.setText("● GEMINI HAZIR")
-        self._add_message(answer, False)
-
-    def _place_small(self):
-        screen = QApplication.primaryScreen().availableGeometry()
-        width, height = 350, 84
-        self.setGeometry(screen.x() + (screen.width()-width)//2, screen.y()+5, width, height)
+    def _position_capsule(self):
+        self.root.update_idletasks()
+        width = 360
+        x = (self.root.winfo_screenwidth() - width) // 2
+        self.root.geometry(f"{width}x76+{x}+12")
 
     def expand(self):
         if self.expanded:
             return
         self.expanded = True
-        self.pill.hide()
-        self.panel.show()
-        self._animate_to_expanded()
-
-    def _animate_to_expanded(self):
-        screen = QApplication.primaryScreen().availableGeometry()
-        width = min(580, screen.width()-30)
-        height = min(690, screen.height()-30)
-        x = screen.x() + (screen.width()-width)//2
-        y = screen.y() + max(10, (screen.height()-height)//2)
-        self._animate_geometry(self.geometry().__class__(x, y, width, height))
+        self.pill.pack_forget()
+        self.root.geometry("560x690")
+        self.root.update_idletasks()
+        x = (self.root.winfo_screenwidth() - 560) // 2
+        y = max(12, (self.root.winfo_screenheight() - 690) // 2)
+        self.root.geometry(f"560x690+{x}+{y}")
+        self.panel.pack(fill="both", expand=True)
 
     def collapse(self):
         if not self.expanded:
             return
         self.expanded = False
-        self.panel.hide()
-        self.pill.show()
-        screen = QApplication.primaryScreen().availableGeometry()
-        width, height = 350, 84
-        x = screen.x() + (screen.width()-width)//2
-        self._animate_geometry(self.geometry().__class__(x, screen.y()+5, width, height))
+        self.panel.pack_forget()
+        self.pill.pack(fill="both", expand=True)
+        self._position_capsule()
 
-    def _animate_geometry(self, target):
-        self.animation = QPropertyAnimation(self, b"geometry", self)
-        self.animation.setDuration(320)
-        self.animation.setStartValue(self.geometry())
-        self.animation.setEndValue(target)
-        self.animation.setEasingCurve(QEasingCurve.OutCubic)
-        self.animation.start()
+    def _drag_start(self, event):
+        self.drag_origin = (event.x_root - self.root.winfo_x(),
+                            event.y_root - self.root.winfo_y())
+
+    def _drag(self, event):
+        if self.drag_origin:
+            self.root.geometry(f"+{event.x_root-self.drag_origin[0]}+{event.y_root-self.drag_origin[1]}")
+
+    def _clear_placeholder(self, _event):
+        if self.entry.get() == "Berger'a bir mesaj yaz...":
+            self.entry.delete(0, "end")
+
+    def _append(self, who, message, tag):
+        self.history.configure(state="normal")
+        self.history.insert("end", who + "\n", tag)
+        self.history.insert("end", message + "\n\n")
+        self.history.configure(state="disabled")
+        self.history.see("end")
+
+    def send_from_entry(self):
+        message = self.entry.get().strip()
+        if message == "Berger'a bir mesaj yaz...":
+            return
+        self.send(message)
+
+    def send(self, message):
+        message = message.strip()
+        if not message or self.busy:
+            return
+        self.entry.delete(0, "end")
+        self._append("SEN", message, "user")
+        if not self.brain:
+            self._append("BERGER", "Gemini baglantisi hazir degil. .env dosyasindaki GEMINI_API_KEY degerini kontrol et. " + self.brain_error, "berger")
+            return
+        self.busy = True
+        self.send_btn.configure(state="disabled")
+        self.state.configure(text="● DÜŞÜNÜYOR", fg=ACCENT)
+
+        def work():
+            try:
+                answer = self.brain.reply(message)
+            except Exception as exc:
+                answer = "Baglanti hatasi: " + str(exc)
+            self.results.put(answer)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _poll_results(self):
+        try:
+            while True:
+                answer = self.results.get_nowait()
+                self.busy = False
+                self.send_btn.configure(state="normal")
+                self.state.configure(text="● GEMINI HAZIR", fg=GREEN)
+                self._append("BERGER", answer, "berger")
+        except queue.Empty:
+            pass
+        self.root.after(120, self._poll_results)
+
+
+def run_app():
+    root = tk.Tk()
+    BergerWindow(root)
+    root.mainloop()
