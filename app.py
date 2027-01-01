@@ -354,8 +354,10 @@ class BergerWindow:
         self._append("SEN", question)
         self._set_busy(True)
         self.model_label.configure(text="EKRAN GÖRÜNTÜSÜ ANALİZ EDİLİYOR")
-        # Hide Berger before capture so the screenshot shows the desktop behind it.
-        self.root.withdraw()
+        # Keep the compact Dynamic Island visible during screen analysis too.
+        if self.expanded:
+            self.collapse()
+        self.root.attributes("-topmost", True)
 
         def worker():
             try:
