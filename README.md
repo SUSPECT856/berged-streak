@@ -36,3 +36,16 @@ Dosya silme, satın alma, mesaj gönderme veya sosyal medyada paylaşım gibi ha
 
 ## Teknik not
 Windows 8.1 uyumluluğu için EXE, GitHub Actions üzerinde Python 3.10 ile derlenir. Kullanılan arayüz Tkinter'dır. Kaynak kodu geliştirme için `pip install -r requirements.txt` ve `python main.py` komutlarını kullanabilirsin.
+
+
+## openSkydive esinli Windows 8.1 uyarlaması
+
+Bu geliştirme dalı, openSkydive projesinin ajan yaklaşımını ve masaüstü asistanı deneyimini referans alarak Berger'i Windows 8.1'e uyarlamak için açılmıştır. openSkydive'ın Windows 10+ gerektiren WinRT ekran yakalama yolunu kullanmak yerine, bu dalda klasik Win32 GDI tabanlı ekran yakalama eklendi. GDI başarısız olursa mevcut PyAutoGUI yakalama yolu yedek olarak denenir.
+
+- Yeni `win_compat.py`: Windows 8.1 ile uyumlu GDI ekran görüntüsü ve etkin pencere başlığını okuma yardımcıları.
+- `computer_control.py`: ekran yakalamada önce GDI yolunu kullanır; hata halinde açık hata bilgisiyle yedek yönteme geçer.
+- CI derlemesi: yeni uyumluluk modülünü sözdizimi kontrolüne dahil eder ve bu geliştirme dalında da Windows EXE derlemesi başlatır.
+
+**Durum:** Bu ilk uyumluluk katmanıdır; openSkydive'ın tam ajan mimarisi, erişilebilirlik ağacı (UI Automation), çok adımlı görev planlayıcısı ve görsel doğrulama akışı henüz tamamen taşınmış değildir. Gerçek Windows 8.1 cihazında ekran yakalama ve fare/klavye testleri yapılmadan tam uyumluluk iddiası verilmez.
+
+Mimari referans: [ThinkFlowLab/openSkydive](https://github.com/ThinkFlowLab/openSkydive) (Apache-2.0).
