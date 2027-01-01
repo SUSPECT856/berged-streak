@@ -41,6 +41,20 @@ def screen_size():
     return pyautogui.size()
 
 
+def is_control_command(message: str) -> bool:
+    text = _norm(message)
+    return bool(
+        re.search(r"\\d{1,4}\\s*[, ]\\s*\\d{1,4}.*tikla", text)
+        or re.search(r"(?:fareyi|mouse|imleci).*\\d{1,4}.*(?:gotur|tasi)", text)
+        or any(term in text for term in (
+            "sunu yaz", "klavyeden yaz", "metni yaz", "yaz:",
+            "enter", "tab tus", "escape", "alt tab", "kopyala",
+            "yapistir", "tumunu sec", "geri al", "kaydet",
+            "asagi kaydir", "yukari kaydir", "bosluk"
+        ))
+    )
+
+
 def execute_command(message: str):
     """Recognize a small, explicit set of mouse and keyboard instructions."""
     if not available():
