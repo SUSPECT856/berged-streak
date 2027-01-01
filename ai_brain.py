@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import os
+import re
+import json
 import time
+from io import BytesIO
+from PIL import Image
 from threading import Lock
 
 from google import genai
 from google.genai import types
 
 from computer import try_handle_local_command
-from computer_control import execute_command
+from computer_control import execute_command, click_at
 
 SYSTEM_INSTRUCTION = """
 Sen Berger'sin: Türkçe konuşan, doğal, hızlı ve pratik bir masaüstü asistanı.
